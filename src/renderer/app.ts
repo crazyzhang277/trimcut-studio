@@ -23,6 +23,8 @@ let lastOutputDir: string | null = null;
 let isScanning = false;
 let isExporting = false;
 let scanGeneration = 0;
+let headNudgeGen = 0;
+let tailNudgeGen = 0;
 
 // DOM refs
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -33,6 +35,9 @@ const btnUpdate = el<HTMLButtonElement>('btnUpdate');
 const updateLabel = el<HTMLSpanElement>('updateLabel');
 const btnThemeToggle = el<HTMLButtonElement>('btnThemeToggle');
 const themeToggleLabel = el<HTMLSpanElement>('themeToggleLabel');
+const toolbar = el<HTMLElement>('toolbar');
+const toolbarImportGroup = el<HTMLDivElement>('toolbarImportGroup');
+const toolbarClearDivider = el<HTMLSpanElement>('toolbarClearDivider');
 const emptyStage = el<HTMLElement>('emptyStage');
 const workbench = el<HTMLElement>('workbench');
 const btnRescan = el<HTMLButtonElement>('btnRescan');
@@ -46,6 +51,8 @@ const queueCountLabel = el<HTMLSpanElement>('queueCountLabel');
 const scanIndicator = el<HTMLSpanElement>('scanIndicator');
 const scanIndicatorText = el<HTMLSpanElement>('scanIndicatorText');
 const queueList = el<HTMLDivElement>('queueList');
+const queueRows = el<HTMLDivElement>('queueRows');
+const queueActiveIndicator = el<HTMLDivElement>('queueActiveIndicator');
 
 const inspectorEmpty = el<HTMLDivElement>('inspectorEmpty');
 const inspectorContent = el<HTMLDivElement>('inspectorContent');
@@ -64,6 +71,7 @@ const tlSegTail = el<HTMLDivElement>('tlSegTail');
 
 const headBadge = el<HTMLSpanElement>('headBadge');
 const headDetail = el<HTMLParagraphElement>('headDetail');
+const headDivider = el<HTMLDivElement>('headDivider');
 const itemApplyHead = el<HTMLInputElement>('itemApplyHead');
 const slotHeadRemoved = el<HTMLElement>('slotHeadRemoved');
 const imgHeadRemoved = el<HTMLImageElement>('imgHeadRemoved');
@@ -76,6 +84,7 @@ const readoutHead = el<HTMLSpanElement>('readoutHead');
 
 const tailBadge = el<HTMLSpanElement>('tailBadge');
 const tailDetail = el<HTMLParagraphElement>('tailDetail');
+const tailDivider = el<HTMLDivElement>('tailDivider');
 const itemApplyTail = el<HTMLInputElement>('itemApplyTail');
 const imgTailKept = el<HTMLImageElement>('imgTailKept');
 const phTailKept = el<HTMLDivElement>('phTailKept');
@@ -85,6 +94,7 @@ const imgTailRemoved = el<HTMLImageElement>('imgTailRemoved');
 const phTailRemoved = el<HTMLDivElement>('phTailRemoved');
 const capTailRemoved = el<HTMLSpanElement>('capTailRemoved');
 const readoutTail = el<HTMLSpanElement>('readoutTail');
+const nudgeButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.nudge-btn'));
 
 const outputDirText = el<HTMLSpanElement>('outputDirText');
 const btnResetOutputDir = el<HTMLButtonElement>('btnResetOutputDir');
@@ -133,6 +143,82 @@ function getEffectiveEnd(item: VideoItem): number {
   return item.applyTail ? item.trimEndFrame : total;
 }
 
+function isItemManuallyModified(item: VideoItem): boolean {
+  if (!item.meta || !item.detection) return false;
+  const detHead = item.detection.headTrimFrames;
+  const detTail = item.detection.tailCutFrame;
+  const detApplyHead = detHead > 0;
+  const detApplyTail = detTail < item.meta.totalFrames;
+  return (
+    item.trimStartFrame !== detHead ||
+    item.trimEndFrame !== detTail ||
+    item.applyHead !== detApplyHead ||
+    item.applyTail !== detApplyTail
+  );
+}
+
+function triggerScissorSnip(which: 'head' | 'tail'): void {
+  const node = which === 'head' ? headDivider : tailDivider;
+  node.classList.remove('snip');
+  void node.offsetWidth;
+  node.classList.add('snip');
+}
+
+function triggerReadoutBump(which: 'head' | 'tail', delta: number): void {
+  const node = which === 'head' ? readoutHead : readoutTail;
+  const cls = delta < 0 ? 'bump-left' : 'bump-right';
+  node.classList.remove('bump-left', 'bump-right');
+  void node.offsetWidth;
+  node.classList.add(cls);
+}
+
+function updateQueueActiveIndicator(immediate = false): void {
+  if (!activeId || items.length === 0) {
+    queueActiveIndicator.classList.remove('visible');
+    return;
+  }
+  const row = queueRows.querySelector<HTMLDivElement>(`.q-row[data-id="${CSS.escape(activeId)}"]`);
+  if (!row) {
+    queueActiveIndicator.classList.remove('visible');
+    return;
+  }
+  const top = row.offsetTop + 7;
+  const height = Math.max(16, row.offsetHeight - 14);
+  if (immediate) {
+    queueActiveIndicator.classList.add('no-anim');
+  }
+  queueActiveIndicator.style.transform = `translateY(${top}px)`;
+  queueActiveIndicator.style.height = `${height}px`;
+  queueActiveIndicator.classList.add('visible');
+  if (immediate) {
+    void queueActiveIndicator.offsetWidth;
+    queueActiveIndicator.classList.remove('no-anim');
+  }
+}
+
+function syncNudgeButtonStates(item?: VideoItem): void {
+  if (!item || !item.meta || !item.detection || isExporting) {
+    nudgeButtons.forEach((btn) => {
+      btn.disabled = true;
+    });
+    return;
+  }
+  const total = item.meta.totalFrames;
+  const minGap = Math.max(5, Math.round(item.meta.fps * 0.25));
+  const effStart = getEffectiveStart(item);
+  const effEnd = getEffectiveEnd(item);
+
+  nudgeButtons.forEach((btn) => {
+    const [which, deltaStr] = (btn.dataset.nudge || '').split(':');
+    const delta = Number(deltaStr);
+    if (which === 'head') {
+      btn.disabled = delta < 0 ? effStart <= 0 : effStart >= effEnd - minGap;
+    } else if (which === 'tail') {
+      btn.disabled = delta < 0 ? effEnd <= effStart + minGap : effEnd >= total;
+    }
+  });
+}
+
 function getDetectionOptions(): DetectionOptions {
   return {
     removeHead: optHead.checked,
@@ -172,6 +258,9 @@ function showToast(message: string, type: 'info' | 'success' | 'error' = 'info',
 // Rendering
 function syncStageVisibility(): void {
   const hasItems = items.length > 0;
+  toolbar.classList.toggle('is-empty', !hasItems);
+  toolbarImportGroup.classList.toggle('hidden', !hasItems);
+  toolbarClearDivider.classList.toggle('hidden', !hasItems);
   emptyStage.classList.toggle('hidden', hasItems);
   workbench.classList.toggle('hidden', !hasItems);
   btnRescan.classList.toggle('hidden', !hasItems);
@@ -257,7 +346,7 @@ function updateDockUI(): void {
 
 function renderQueue(animateNew = false): void {
   const prevScroll = queueList.scrollTop;
-  queueList.innerHTML = '';
+  queueRows.innerHTML = '';
   items.forEach((item, index) => {
     const row = document.createElement('div');
     row.className = `q-row status-${item.status}${item.id === activeId ? ' active' : ''}${animateNew ? ' entering' : ''}`;
@@ -267,6 +356,7 @@ function renderQueue(animateNew = false): void {
     }
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', String(item.id === activeId));
+    row.title = `${item.fileName}（↑/↓ 切换，Space 勾选）`;
 
     const prog = document.createElement('div');
     prog.className = 'q-row-progress';
@@ -323,9 +413,10 @@ function renderQueue(animateNew = false): void {
       selectItem(item.id);
     });
 
-    queueList.appendChild(row);
+    queueRows.appendChild(row);
   });
   queueList.scrollTop = prevScroll;
+  requestAnimationFrame(() => updateQueueActiveIndicator(true));
 }
 
 function populateRowDynamic(row: HTMLDivElement, item: VideoItem): void {
@@ -423,29 +514,35 @@ function statusText(item: VideoItem): string {
 }
 
 function updateQueueRowFast(item: VideoItem): void {
-  const row = queueList.querySelector<HTMLDivElement>(`.q-row[data-id="${CSS.escape(item.id)}"]`);
+  const row = queueRows.querySelector<HTMLDivElement>(`.q-row[data-id="${CSS.escape(item.id)}"]`);
   if (!row) {
     renderQueue(false);
     return;
   }
   populateRowDynamic(row, item);
+  if (item.id === activeId) {
+    updateQueueActiveIndicator(false);
+  }
 }
 
 function selectItem(id: string): void {
+  const changed = activeId !== id;
   activeId = id;
-  queueList.querySelectorAll<HTMLDivElement>('.q-row').forEach((r) => {
+  queueRows.querySelectorAll<HTMLDivElement>('.q-row').forEach((r) => {
     const isAct = r.dataset.id === id;
     r.classList.toggle('active', isAct);
     r.setAttribute('aria-selected', String(isAct));
   });
-  renderInspector();
+  updateQueueActiveIndicator(false);
+  renderInspector(changed);
 }
 
-function renderInspector(): void {
+function renderInspector(animateSwitch = false): void {
   const item = items.find((i) => i.id === activeId);
   if (!item || !item.meta || !item.detection) {
     inspectorEmpty.classList.remove('hidden');
     inspectorContent.classList.add('hidden');
+    syncNudgeButtonStates(undefined);
     inspectorEmpty.querySelector('p')!.textContent =
       item?.status === 'scanning'
         ? `正在扫描 ${item.fileName} 的开头封面与结尾闪白...`
@@ -457,6 +554,11 @@ function renderInspector(): void {
 
   inspectorEmpty.classList.add('hidden');
   inspectorContent.classList.remove('hidden');
+  if (animateSwitch) {
+    inspectorContent.classList.remove('switching');
+    void inspectorContent.offsetWidth;
+    inspectorContent.classList.add('switching');
+  }
 
   const { meta, detection } = item;
   const effStart = getEffectiveStart(item);
@@ -466,6 +568,7 @@ function renderInspector(): void {
   inspTitle.textContent = item.fileName;
   inspSpecs.textContent = `${meta.width}×${meta.height} · ${fps.toFixed(fps % 1 === 0 ? 0 : 2)} fps · ${meta.duration.toFixed(2)}s · ${formatBytes(meta.fileSize)} · 共 ${meta.totalFrames} 帧`;
 
+  btnResetItem.classList.toggle('hidden', !isItemManuallyModified(item));
   const hasOutput = Boolean(item.outputPath && (item.status === 'done' || item.status === 'copied'));
   btnPlayOutput.classList.toggle('hidden', !hasOutput);
   btnRevealOutput.classList.toggle('hidden', !hasOutput);
@@ -575,6 +678,8 @@ function renderInspector(): void {
     phTailRemoved.textContent = '结尾不切除';
     capTailRemoved.textContent = '—';
   }
+
+  syncNudgeButtonStates(item);
 }
 
 // Import & Scanning
@@ -615,7 +720,7 @@ async function addVideoFiles(paths: string[]): Promise<void> {
   await runScanQueue(newlyAdded);
 }
 
-async function runScanQueue(targets: VideoItem[]): Promise<void> {
+async function runScanQueue(targets: VideoItem[], customDoneMessage?: string): Promise<void> {
   if (targets.length === 0) return;
   const gen = ++scanGeneration;
   isScanning = true;
@@ -680,11 +785,11 @@ async function runScanQueue(targets: VideoItem[]): Promise<void> {
     scanIndicator.classList.add('hidden');
     updateDockUI();
     const okCount = targets.filter((t) => t.status === 'ready').length;
-    showToast(`扫描完成：已识别 ${okCount} 个视频，可预览微调后一键导出`, 'success');
+    showToast(customDoneMessage || `扫描完成：已识别 ${okCount} 个视频，可预览微调后一键导出`, 'success');
   }
 }
 
-// Live Frame Nudging
+// Live Frame Nudging (with request-generation guard & tactile spring feedback)
 async function nudgeFrame(which: 'head' | 'tail', delta: number): Promise<void> {
   const item = items.find((i) => i.id === activeId);
   if (!item || !item.meta || !item.detection || isExporting) return;
@@ -693,14 +798,19 @@ async function nudgeFrame(which: 'head' | 'tail', delta: number): Promise<void> 
   const minGap = Math.max(5, Math.round(item.meta.fps * 0.25));
 
   if (which === 'head') {
-    const next = Math.max(0, Math.min(getEffectiveEnd(item) - minGap, item.trimStartFrame + delta));
-    if (next === item.trimStartFrame && item.applyHead) return;
+    const base = getEffectiveStart(item);
+    const next = Math.max(0, Math.min(getEffectiveEnd(item) - minGap, base + delta));
+    if (next === base && item.applyHead === (next > 0)) return;
     item.trimStartFrame = next;
     item.applyHead = next > 0;
+    triggerScissorSnip('head');
+    triggerReadoutBump('head', delta);
     renderInspector();
     updateQueueRowFast(item);
     updateDockUI();
 
+    const gen = ++headNudgeGen;
+    const targetId = item.id;
     imgHeadKept.parentElement?.classList.add('loading');
     const [keptUrl, removedUrl] = await Promise.all([
       api.grabFrame(item.filePath, next, item.meta.fps),
@@ -708,29 +818,36 @@ async function nudgeFrame(which: 'head' | 'tail', delta: number): Promise<void> 
         ? api.grabFrame(item.filePath, 0, item.meta.fps)
         : Promise.resolve(item.detection.thumbnails.headRemoved || '')
     ]);
+    if (gen !== headNudgeGen) return;
     imgHeadKept.parentElement?.classList.remove('loading');
     if (keptUrl) item.detection.thumbnails.headKept = keptUrl;
     if (removedUrl) item.detection.thumbnails.headRemoved = removedUrl;
-    if (activeId === item.id) renderInspector();
+    if (activeId === targetId) renderInspector();
     updateQueueRowFast(item);
   } else {
-    const next = Math.max(getEffectiveStart(item) + minGap, Math.min(total, item.trimEndFrame + delta));
-    if (next === item.trimEndFrame && item.applyTail) return;
+    const base = getEffectiveEnd(item);
+    const next = Math.max(getEffectiveStart(item) + minGap, Math.min(total, base + delta));
+    if (next === base && item.applyTail === (next < total)) return;
     item.trimEndFrame = next;
     item.applyTail = next < total;
+    triggerScissorSnip('tail');
+    triggerReadoutBump('tail', delta);
     renderInspector();
     updateQueueRowFast(item);
     updateDockUI();
 
+    const gen = ++tailNudgeGen;
+    const targetId = item.id;
     imgTailKept.parentElement?.classList.add('loading');
     const [keptUrl, removedUrl] = await Promise.all([
       api.grabFrame(item.filePath, Math.max(0, next - 1), item.meta.fps),
       next < total ? api.grabFrame(item.filePath, Math.min(total - 1, next), item.meta.fps) : Promise.resolve('')
     ]);
+    if (gen !== tailNudgeGen) return;
     imgTailKept.parentElement?.classList.remove('loading');
     if (keptUrl) item.detection.thumbnails.tailKept = keptUrl;
     if (removedUrl) item.detection.thumbnails.tailRemoved = removedUrl;
-    if (activeId === item.id) renderInspector();
+    if (activeId === targetId) renderInspector();
   }
 }
 
@@ -746,6 +863,7 @@ async function startOrCancelExport(): Promise<void> {
       }
       updateQueueRowFast(i);
     });
+    renderInspector();
     updateDockUI();
     showToast('已取消剩余导出任务', 'info');
     return;
@@ -761,6 +879,7 @@ async function startOrCancelExport(): Promise<void> {
     t.error = undefined;
   }
   items.forEach(updateQueueRowFast);
+  renderInspector();
   updateDockUI();
 
   const req: ExportRequestItem[] = targets.map((t) => ({
@@ -858,9 +977,18 @@ btnClearList.addEventListener('click', () => {
 
 for (const sw of [optHead, optTail, optFreezeOnly]) {
   sw.addEventListener('change', () => {
-    if (items.length > 0 && !isExporting) {
-      void runScanQueue(items);
+    if (items.length === 0 || isExporting) return;
+    const autoItems = items.filter((i) => !isItemManuallyModified(i));
+    const manualCount = items.length - autoItems.length;
+    if (autoItems.length === 0) {
+      showToast('当前视频均已手动微调，如需覆盖请点击「重新扫描」', 'info');
+      return;
     }
+    const msg =
+      manualCount > 0
+        ? `已按新规则重扫 ${autoItems.length} 条，保留 ${manualCount} 条手动微调`
+        : undefined;
+    void runScanQueue(autoItems, msg);
   });
 }
 
@@ -881,6 +1009,7 @@ itemApplyHead.addEventListener('change', () => {
   if (item.applyHead && item.trimStartFrame === 0) {
     item.trimStartFrame = Math.max(1, item.detection.headTrimFrames);
   }
+  triggerScissorSnip('head');
   renderInspector();
   updateQueueRowFast(item);
   updateDockUI();
@@ -896,6 +1025,7 @@ itemApplyTail.addEventListener('change', () => {
         ? item.detection.tailCutFrame
         : Math.max(1, item.meta.totalFrames - Math.round(item.meta.fps * 2));
   }
+  triggerScissorSnip('tail');
   renderInspector();
   updateQueueRowFast(item);
   updateDockUI();
@@ -904,20 +1034,32 @@ itemApplyTail.addEventListener('change', () => {
 btnResetItem.addEventListener('click', () => {
   const item = items.find((i) => i.id === activeId);
   if (!item || !item.detection || !item.meta || isExporting) return;
+  const hGen = ++headNudgeGen;
+  const tGen = ++tailNudgeGen;
+  const targetId = item.id;
   item.trimStartFrame = item.detection.headTrimFrames;
   item.trimEndFrame = item.detection.tailCutFrame;
   item.applyHead = item.detection.headTrimFrames > 0;
   item.applyTail = item.detection.tailCutFrame < item.meta.totalFrames;
+  triggerScissorSnip('head');
+  triggerScissorSnip('tail');
+  renderInspector();
+  updateQueueRowFast(item);
+  updateDockUI();
   // Refresh thumbnails to original detected frames
   void Promise.all([
     api.grabFrame(item.filePath, item.trimStartFrame, item.meta.fps),
-    api.grabFrame(item.filePath, Math.max(0, item.trimEndFrame - 1), item.meta.fps)
-  ]).then(([hk, tk]) => {
+    api.grabFrame(item.filePath, Math.max(0, item.trimEndFrame - 1), item.meta.fps),
+    item.trimEndFrame < item.meta.totalFrames
+      ? api.grabFrame(item.filePath, Math.min(item.meta.totalFrames - 1, item.trimEndFrame), item.meta.fps)
+      : Promise.resolve('')
+  ]).then(([hk, tk, tr]) => {
+    if (hGen !== headNudgeGen || tGen !== tailNudgeGen) return;
     if (hk && item.detection) item.detection.thumbnails.headKept = hk;
     if (tk && item.detection) item.detection.thumbnails.tailKept = tk;
-    renderInspector();
+    if (tr && item.detection) item.detection.thumbnails.tailRemoved = tr;
+    if (activeId === targetId) renderInspector();
     updateQueueRowFast(item);
-    updateDockUI();
   });
 });
 
@@ -931,7 +1073,7 @@ btnRevealOutput.addEventListener('click', () => {
   if (item?.outputPath) void api.showInFolder(item.outputPath);
 });
 
-document.querySelectorAll<HTMLButtonElement>('.nudge-btn').forEach((btn) => {
+nudgeButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     const [which, deltaStr] = (btn.dataset.nudge || '').split(':');
     const delta = Number(deltaStr);
@@ -963,13 +1105,23 @@ btnOpenOutputDir.addEventListener('click', () => {
 
 btnExport.addEventListener('click', () => void startOrCancelExport());
 
-// Lightbox zoom for frames
+// Lightbox zoom for frames (bidirectional spring transition)
+function openLightbox(src: string, caption: string): void {
+  lightboxImg.src = src;
+  lightboxCaption.textContent = caption;
+  lightbox.classList.add('is-open');
+  lightbox.setAttribute('aria-hidden', 'false');
+}
+
+function closeLightbox(): void {
+  lightbox.classList.remove('is-open');
+  lightbox.setAttribute('aria-hidden', 'true');
+}
+
 function bindZoom(imgEl: HTMLImageElement, getCap: () => string): void {
   imgEl.parentElement?.addEventListener('click', () => {
     if (!imgEl.src || imgEl.classList.contains('hidden')) return;
-    lightboxImg.src = imgEl.src;
-    lightboxCaption.textContent = getCap();
-    lightbox.classList.remove('hidden');
+    openLightbox(imgEl.src, getCap());
   });
 }
 
@@ -978,17 +1130,22 @@ bindZoom(imgHeadKept, () => `开头新首帧 · ${capHeadKept.textContent} (${re
 bindZoom(imgTailKept, () => `结尾新尾帧 · ${capTailKept.textContent} (${readoutTail.textContent})`);
 bindZoom(imgTailRemoved, () => `结尾将被切除 · ${capTailRemoved.textContent}`);
 
-const closeLightbox = () => lightbox.classList.add('hidden');
 el('btnCloseLightbox').addEventListener('click', closeLightbox);
 el('lightboxBackdrop').addEventListener('click', closeLightbox);
 
 // Keyboard shortcuts
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !lightbox.classList.contains('hidden')) {
+  const isLightboxOpen = lightbox.classList.contains('is-open');
+  if (e.key === 'Escape' && isLightboxOpen) {
     closeLightbox();
     return;
   }
-  if (items.length === 0 || !lightbox.classList.contains('hidden')) return;
+  if (items.length === 0 || isLightboxOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const target = e.target as HTMLElement | null;
+  const tag = target?.tagName || '';
+  if (tag === 'INPUT' && (target as HTMLInputElement).type !== 'checkbox') return;
+
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const cur = items.findIndex((i) => i.id === activeId);
@@ -998,39 +1155,108 @@ window.addEventListener('keydown', (e) => {
         : Math.max(0, cur - 1);
     if (items[next]) {
       selectItem(items[next].id);
-      const row = queueList.querySelector<HTMLDivElement>(`.q-row[data-id="${CSS.escape(items[next].id)}"]`);
+      const row = queueRows.querySelector<HTMLDivElement>(`.q-row[data-id="${CSS.escape(items[next].id)}"]`);
       row?.scrollIntoView({ block: 'nearest' });
     }
+    return;
+  }
+
+  if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'LABEL' && tag !== 'A') {
+    const item = items.find((i) => i.id === activeId);
+    if (item && item.status !== 'error' && !isExporting) {
+      e.preventDefault();
+      item.selected = !item.selected;
+      updateQueueRowFast(item);
+      updateDockUI();
+    }
+    return;
+  }
+
+  if (isExporting) return;
+  const step = e.shiftKey ? 5 : 1;
+  if (e.key === 'q' || e.key === 'Q') {
+    e.preventDefault();
+    void nudgeFrame('head', -step);
+  } else if (e.key === 'e' || e.key === 'E') {
+    e.preventDefault();
+    void nudgeFrame('head', step);
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    void nudgeFrame('tail', -step);
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    void nudgeFrame('tail', step);
   }
 });
 
+// Keep active rail aligned when queue container resizes
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => updateQueueActiveIndicator(true)).observe(queueList);
+}
+
 // Window-wide Drag & Drop
 let dragDepth = 0;
+function setDragOverlayOpen(open: boolean): void {
+  dragOverlay.classList.toggle('is-open', open);
+  dragOverlay.setAttribute('aria-hidden', String(!open));
+}
+
+function isFileDrag(e: DragEvent): boolean {
+  const types = e.dataTransfer?.types;
+  if (!types) return true;
+  return Array.from(types).includes('Files');
+}
+
+function decodeFileUri(uri: string): string {
+  const trimmed = uri.trim();
+  if (!trimmed.toLowerCase().startsWith('file://')) return '';
+  try {
+    const parsed = new URL(trimmed);
+    let p = decodeURIComponent(parsed.pathname);
+    if (/^\/[a-zA-Z]:\//.test(p)) p = p.slice(1);
+    return p.replace(/\//g, '\\');
+  } catch {
+    return '';
+  }
+}
+
 window.addEventListener('dragenter', (e) => {
   e.preventDefault();
-  if (isExporting) return;
+  if (isExporting || !isFileDrag(e)) return;
   dragDepth++;
-  dragOverlay.classList.remove('hidden');
+  setDragOverlayOpen(true);
 });
 
 window.addEventListener('dragover', (e) => {
   e.preventDefault();
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = !isExporting && isFileDrag(e) ? 'copy' : 'none';
+  }
 });
 
 window.addEventListener('dragleave', (e) => {
   e.preventDefault();
   dragDepth = Math.max(0, dragDepth - 1);
-  if (dragDepth === 0) dragOverlay.classList.add('hidden');
+  if (dragDepth === 0) setDragOverlayOpen(false);
 });
 
 window.addEventListener('drop', async (e) => {
   e.preventDefault();
   dragDepth = 0;
-  dragOverlay.classList.add('hidden');
+  setDragOverlayOpen(false);
   if (isExporting) return;
 
-  const droppedFiles = Array.from(e.dataTransfer?.files || []);
-  const rawPaths = droppedFiles
+  const fileList: File[] = Array.from(e.dataTransfer?.files || []);
+  if (fileList.length === 0 && e.dataTransfer?.items) {
+    for (const item of Array.from(e.dataTransfer.items)) {
+      if (item.kind === 'file') {
+        const f = item.getAsFile();
+        if (f) fileList.push(f);
+      }
+    }
+  }
+
+  let rawPaths = fileList
     .map((f) => {
       try {
         return api.getPathForFile(f);
@@ -1040,7 +1266,19 @@ window.addEventListener('drop', async (e) => {
     })
     .filter(Boolean);
 
-  if (rawPaths.length === 0) return;
+  if (rawPaths.length === 0) {
+    const uriList = e.dataTransfer?.getData('text/uri-list') || '';
+    rawPaths = uriList
+      .split(/\r?\n/)
+      .filter((line) => line && !line.startsWith('#'))
+      .map(decodeFileUri)
+      .filter(Boolean);
+  }
+
+  if (rawPaths.length === 0) {
+    showToast('未能读取拖入的路径（可能是虚拟目录或权限限制），请改用「选择视频文件夹」', 'error');
+    return;
+  }
   const expanded = await api.expandDroppedPaths(rawPaths);
   if (expanded.files.length === 0) {
     showToast('拖入的内容中没有找到支持的视频文件', 'info');
@@ -1067,12 +1305,13 @@ api.onExportProgress((ev: ExportProgressEvent) => {
   updateDockUI();
 });
 
-// Theme management (defaults to light)
+// Theme management (defaults to bright warm-light)
 const THEME_KEY = 'trimcut-theme';
 function applyTheme(theme: 'light' | 'dark'): void {
   document.documentElement.setAttribute('data-theme', theme);
   themeToggleLabel.textContent = theme === 'light' ? '浅色' : '深色';
   btnThemeToggle.title = theme === 'light' ? '当前浅色主题，点击切换到深色' : '当前深色主题，点击切换到浅色';
+  void api.setWindowTheme?.(theme);
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {
@@ -1086,7 +1325,7 @@ btnThemeToggle.addEventListener('click', () => {
 });
 
 // Auto-update management
-let appVersion = '1.0.2';
+let appVersion = '1.0.3';
 let latestUpdateState: UpdateEvent = { status: 'idle' };
 
 function renderUpdatePill(ev: UpdateEvent): void {

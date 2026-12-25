@@ -147,4 +147,5 @@ export interface TrimCutAPI {
   onExportProgress: (cb: (ev: ExportProgressEvent) => void) => () => void;
   onUpdateEvent: (cb: (ev: UpdateEvent) => void) => () => void;
   windowAction: (action: 'minimize' | 'maximize' | 'close') => Promise<void>;
+  setWindowTheme: (theme: 'light' | 'dark') => Promise<void>;
 }

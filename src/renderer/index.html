@@ -22,9 +22,7 @@
         <span class="brand-name">TrimCut</span>
         <span class="brand-subtitle">去头尾工作台</span>
         <span class="encoder-chip" id="encoderChip" title="当前使用的视频编码引擎">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
-          </svg>
+          <span class="encoder-dot" aria-hidden="true"></span>
           <span id="encoderLabel">检测引擎中...</span>
         </span>
       </div>
@@ -35,7 +33,7 @@
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <path d="M21 3v6h-6"/>
           </svg>
-          <span id="updateLabel">v1.0.2</span>
+          <span id="updateLabel">v1.0.3</span>
         </button>
 
         <button class="theme-toggle-btn" id="btnThemeToggle" type="button" title="切换浅色 / 深色主题" aria-label="切换浅色或深色主题">
@@ -66,48 +64,50 @@
     </header>
 
     <!-- Studio Toolbar -->
-    <section class="toolbar" aria-label="导入与识别控制">
-      <div class="toolbar-group">
-        <button class="btn btn-primary" id="btnPickFolder" type="button">
+    <section class="toolbar is-empty" id="toolbar" aria-label="导入与识别控制">
+      <div class="toolbar-group hidden" id="toolbarImportGroup">
+        <button class="btn btn-ghost" id="btnPickFolder" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
           </svg>
           <span>导入文件夹</span>
         </button>
-        <button class="btn btn-ghost" id="btnPickFiles" type="button">
+        <button class="btn btn-subtle" id="btnPickFiles" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="4" width="20" height="16" rx="2.5"/>
             <path d="M10 9l5 3-5 3V9z"/>
           </svg>
           <span>添加视频</span>
         </button>
-        <button class="btn btn-subtle hidden" id="btnRescan" type="button">
+        <button class="btn btn-subtle hidden" id="btnRescan" type="button" title="按当前全局规则重新扫描全部视频">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <path d="M21 3v6h-6"/>
           </svg>
           <span>重新扫描</span>
         </button>
-        <button class="btn btn-subtle hidden" id="btnClearList" type="button">清空列表</button>
+        <span class="toolbar-divider hidden" id="toolbarClearDivider" aria-hidden="true"></span>
+        <button class="btn btn-subtle btn-danger-subtle hidden" id="btnClearList" type="button">清空列表</button>
       </div>
 
-      <div class="toolbar-switches">
-        <label class="switch-pill" title="自动检测开头单帧封面或 0.1~3s 静态多帧封面">
+      <div class="toolbar-rules" role="group" aria-label="全局识别规则">
+        <span class="rules-label">识别规则</span>
+        <label class="rule-chip" title="自动检测开头单帧封面或 0.1~3s 静态多帧封面">
           <input type="checkbox" id="optHead" checked />
-          <span class="switch-track"><span class="switch-thumb"></span></span>
-          <span class="switch-label">去开头封面</span>
+          <span class="rule-check" aria-hidden="true"></span>
+          <span class="rule-label">去开头封面</span>
         </label>
 
-        <label class="switch-pill" title="从结尾闪白开始泛白的前 1 帧切掉，同时移除定格与黑屏">
+        <label class="rule-chip" title="从结尾闪白开始泛白的前 1 帧切掉，同时移除定格与黑屏">
           <input type="checkbox" id="optTail" checked />
-          <span class="switch-track"><span class="switch-thumb"></span></span>
-          <span class="switch-label">去结尾闪白定格</span>
+          <span class="rule-check" aria-hidden="true"></span>
+          <span class="rule-label">去结尾闪白定格</span>
         </label>
 
-        <label class="switch-pill" title="开启后也会切除没有闪白但结尾长时间完全定格的片段">
+        <label class="rule-chip" title="开启后也会切除没有闪白但结尾长时间完全定格的片段">
           <input type="checkbox" id="optFreezeOnly" />
-          <span class="switch-track"><span class="switch-thumb"></span></span>
-          <span class="switch-label">兼容纯定格结尾</span>
+          <span class="rule-check" aria-hidden="true"></span>
+          <span class="rule-label">兼容纯定格结尾</span>
         </label>
       </div>
     </section>
@@ -173,7 +173,10 @@
               <span id="scanIndicatorText">扫描中...</span>
             </span>
           </div>
-          <div class="queue-list" id="queueList" role="listbox" aria-label="视频列表"></div>
+          <div class="queue-list" id="queueList" role="listbox" aria-label="视频列表">
+            <div class="queue-active-indicator" id="queueActiveIndicator" aria-hidden="true"></div>
+            <div class="queue-rows" id="queueRows"></div>
+          </div>
         </aside>
 
         <!-- Right Frame Inspector -->
@@ -190,7 +193,7 @@
                 <div class="inspector-specs" id="inspSpecs">1080×1882 · 30 fps · 69.71s</div>
               </div>
               <div class="inspector-head-actions">
-                <button class="btn btn-subtle btn-sm" id="btnResetItem" type="button" title="恢复自动识别的起止帧">
+                <button class="btn btn-subtle btn-sm hidden" id="btnResetItem" type="button" title="恢复自动识别的起止帧">
                   恢复识别值
                 </button>
                 <button class="btn btn-ghost btn-sm hidden" id="btnPlayOutput" type="button">
@@ -239,7 +242,7 @@
                     <div class="frame-media">
                       <img id="imgHeadRemoved" alt="被切除的封面帧" />
                       <div class="frame-placeholder hidden" id="phHeadRemoved">未切除开头</div>
-                      <div class="cut-stripe" aria-hidden="true"></div>
+                      <span class="cut-corner-badge" aria-hidden="true">将切除</span>
                     </div>
                     <figcaption>
                       <span class="cap-tag tag-cut">将被切除</span>
@@ -247,7 +250,7 @@
                     </figcaption>
                   </figure>
 
-                  <div class="pair-divider" aria-hidden="true">
+                  <div class="pair-divider" id="headDivider" aria-hidden="true">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
                       <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/>
@@ -269,11 +272,11 @@
                 <div class="nudge-bar">
                   <span class="nudge-label">微调新首帧</span>
                   <div class="nudge-controls">
-                    <button class="nudge-btn" data-nudge="head:-5" type="button">-5帧</button>
-                    <button class="nudge-btn" data-nudge="head:-1" type="button">-1帧</button>
+                    <button class="nudge-btn" data-nudge="head:-5" type="button" title="快捷：Shift + Q">-5帧</button>
+                    <button class="nudge-btn" data-nudge="head:-1" type="button" title="快捷：Q">-1帧</button>
                     <span class="nudge-readout mono" id="readoutHead">00:00.033</span>
-                    <button class="nudge-btn" data-nudge="head:+1" type="button">+1帧</button>
-                    <button class="nudge-btn" data-nudge="head:+5" type="button">+5帧</button>
+                    <button class="nudge-btn" data-nudge="head:+1" type="button" title="快捷：E">+1帧</button>
+                    <button class="nudge-btn" data-nudge="head:+5" type="button" title="快捷：Shift + E">+5帧</button>
                   </div>
                 </div>
               </article>
@@ -305,7 +308,7 @@
                     </figcaption>
                   </figure>
 
-                  <div class="pair-divider" aria-hidden="true">
+                  <div class="pair-divider" id="tailDivider" aria-hidden="true">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
                       <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/>
@@ -316,7 +319,7 @@
                     <div class="frame-media">
                       <img id="imgTailRemoved" alt="被切除的结尾帧" />
                       <div class="frame-placeholder hidden" id="phTailRemoved">未切除结尾</div>
-                      <div class="cut-stripe" aria-hidden="true"></div>
+                      <span class="cut-corner-badge" aria-hidden="true">将切除</span>
                     </div>
                     <figcaption>
                       <span class="cap-tag tag-cut">将被切除</span>
@@ -328,11 +331,11 @@
                 <div class="nudge-bar">
                   <span class="nudge-label">微调新尾帧</span>
                   <div class="nudge-controls">
-                    <button class="nudge-btn" data-nudge="tail:-5" type="button">-5帧</button>
-                    <button class="nudge-btn" data-nudge="tail:-1" type="button">-1帧</button>
+                    <button class="nudge-btn" data-nudge="tail:-5" type="button" title="快捷：Shift + ←">-5帧</button>
+                    <button class="nudge-btn" data-nudge="tail:-1" type="button" title="快捷：←">-1帧</button>
                     <span class="nudge-readout mono" id="readoutTail">01:06.967</span>
-                    <button class="nudge-btn" data-nudge="tail:+1" type="button">+1帧</button>
-                    <button class="nudge-btn" data-nudge="tail:+5" type="button">+5帧</button>
+                    <button class="nudge-btn" data-nudge="tail:+1" type="button" title="快捷：→">+1帧</button>
+                    <button class="nudge-btn" data-nudge="tail:+5" type="button" title="快捷：Shift + →">+5帧</button>
                   </div>
                 </div>
               </article>
@@ -375,19 +378,21 @@
     </footer>
 
     <!-- Full-Window Drag Overlay -->
-    <div class="drag-overlay hidden" id="dragOverlay" aria-hidden="true">
+    <div class="drag-overlay" id="dragOverlay" aria-hidden="true">
       <div class="drag-overlay-box">
-        <div class="drag-pulse-ring"></div>
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 16V4m0 0l-5 5m5-5l5 5"/>
-          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
-        </svg>
+        <div class="drag-icon-wrap">
+          <div class="drag-pulse-ring" aria-hidden="true"></div>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4m0 0l-5 5m5-5l5 5"/>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+        </div>
         <p>松开即可导入并自动扫描首尾切点</p>
       </div>
     </div>
 
     <!-- Frame Lightbox -->
-    <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="帧画面放大预览">
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="帧画面放大预览">
       <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
       <div class="lightbox-panel">
         <img id="lightboxImg" alt="放大预览帧" />

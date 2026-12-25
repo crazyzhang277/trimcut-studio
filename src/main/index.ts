@@ -17,8 +17,9 @@ function naturalCompare(a: string, b: string): number {
   return a.localeCompare(b, 'zh-CN', { numeric: true, sensitivity: 'base' });
 }
 
-function collectVideosInDir(dirPath: string): string[] {
+function collectVideosInDir(dirPath: string, depth = 0): string[] {
   const results: string[] = [];
+  if (depth > 5) return results;
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dirPath, { withFileTypes: true });
@@ -26,14 +27,19 @@ function collectVideosInDir(dirPath: string): string[] {
     return results;
   }
   for (const entry of entries) {
+    const fullPath = path.join(dirPath, entry.name);
     if (entry.isFile()) {
       const ext = path.extname(entry.name).toLowerCase();
       if (VIDEO_EXTS.has(ext) && !entry.name.endsWith('.trimcut.tmp.mp4')) {
-        results.push(path.join(dirPath, entry.name));
+        results.push(fullPath);
       }
+    } else if (entry.isDirectory() && entry.name !== DEFAULT_OUTPUT_SUBDIR) {
+      results.push(...collectVideosInDir(fullPath, depth + 1));
     }
   }
-  return results.sort((a, b) => naturalCompare(path.basename(a), path.basename(b)));
+  return depth === 0
+    ? results.sort((a, b) => naturalCompare(path.basename(a), path.basename(b)))
+    : results;
 }
 
 function createWindow(): void {
@@ -45,7 +51,7 @@ function createWindow(): void {
     minHeight: 560,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: '#f5f7fa',
+    backgroundColor: '#f5f4f1',
     show: false,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
@@ -87,6 +93,11 @@ ipcMain.handle('window:action', (_ev, action: 'minimize' | 'maximize' | 'close')
     if (mainWindow.isMaximized()) mainWindow.unmaximize();
     else mainWindow.maximize();
   } else if (action === 'close') mainWindow.close();
+});
+
+ipcMain.handle('window:setTheme', (_ev, theme: 'light' | 'dark') => {
+  if (!mainWindow) return;
+  mainWindow.setBackgroundColor(theme === 'dark' ? '#121418' : '#f5f4f1');
 });
 
 ipcMain.handle('app:info', async () => {

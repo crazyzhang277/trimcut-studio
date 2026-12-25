@@ -1,7 +1,7 @@
 {
   "name": "trimcut-studio",
   "productName": "TrimCut 去头尾",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "crazyzhang277",
   "description": "智能识别并批量去除视频开头封面与结尾闪白定格的桌面工具",
   "repository": {

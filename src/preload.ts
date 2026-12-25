@@ -28,6 +28,8 @@ const api: TrimCutAPI & { getPathForFile: (file: File) => string } = {
   installUpdate: () => ipcRenderer.invoke('update:install'),
   windowAction: (action: 'minimize' | 'maximize' | 'close') =>
     ipcRenderer.invoke('window:action', action),
+  setWindowTheme: (theme: 'light' | 'dark') =>
+    ipcRenderer.invoke('window:setTheme', theme),
   onExportProgress: (cb: (ev: ExportProgressEvent) => void) => {
     const handler = (_event: Electron.IpcRendererEvent, payload: ExportProgressEvent) => cb(payload);
     ipcRenderer.on('export:progress', handler);
