@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>TrimCut 去头尾</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Custom Frameless Titlebar -->
+    <header class="titlebar">
+      <div class="titlebar-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="4.5" width="19" height="15" rx="3" stroke="currentColor" stroke-width="1.75" opacity="0.45"/>
+            <path d="M7.5 3v18M16.5 3v18" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M10.5 9.5l4.2 2.5-4.2 2.5v-5z" fill="var(--text-primary)"/>
+          </svg>
+        </span>
+        <span class="brand-name">TrimCut</span>
+        <span class="brand-subtitle">去头尾工作台</span>
+        <span class="encoder-chip" id="encoderChip" title="当前使用的视频编码引擎">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+          <span id="encoderLabel">检测引擎中...</span>
+        </span>
+      </div>
+
+      <div class="titlebar-right">
+        <button class="update-pill-btn" id="btnUpdate" type="button" title="点击检查新版本">
+          <svg class="update-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+          <span id="updateLabel">v1.0.1</span>
+        </button>
+
+        <button class="theme-toggle-btn" id="btnThemeToggle" type="button" title="切换浅色 / 深色主题" aria-label="切换浅色或深色主题">
+          <span class="theme-icon-wrap" aria-hidden="true">
+            <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4.5"/>
+              <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+            <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </span>
+          <span class="theme-toggle-label" id="themeToggleLabel">浅色</span>
+        </button>
+
+        <div class="window-controls">
+          <button class="win-btn" id="btnMin" type="button" aria-label="最小化">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+          <button class="win-btn" id="btnMax" type="button" aria-label="最大化">
+            <svg width="12" height="12" viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          </button>
+          <button class="win-btn win-btn-close" id="btnClose" type="button" aria-label="关闭">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Studio Toolbar -->
+    <section class="toolbar" aria-label="导入与识别控制">
+      <div class="toolbar-group">
+        <button class="btn btn-primary" id="btnPickFolder" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          </svg>
+          <span>导入文件夹</span>
+        </button>
+        <button class="btn btn-ghost" id="btnPickFiles" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2.5"/>
+            <path d="M10 9l5 3-5 3V9z"/>
+          </svg>
+          <span>添加视频</span>
+        </button>
+        <button class="btn btn-subtle hidden" id="btnRescan" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+          <span>重新扫描</span>
+        </button>
+        <button class="btn btn-subtle hidden" id="btnClearList" type="button">清空列表</button>
+      </div>
+
+      <div class="toolbar-switches">
+        <label class="switch-pill" title="自动检测开头单帧封面或 0.1~3s 静态多帧封面">
+          <input type="checkbox" id="optHead" checked />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-label">去开头封面</span>
+        </label>
+
+        <label class="switch-pill" title="从结尾闪白开始泛白的前 1 帧切掉，同时移除定格与黑屏">
+          <input type="checkbox" id="optTail" checked />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-label">去结尾闪白定格</span>
+        </label>
+
+        <label class="switch-pill" title="开启后也会切除没有闪白但结尾长时间完全定格的片段">
+          <input type="checkbox" id="optFreezeOnly" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span class="switch-label">兼容纯定格结尾</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Main Content Stage -->
+    <main class="stage">
+      <!-- Empty Dropzone State -->
+      <section class="empty-stage" id="emptyStage">
+        <div class="drop-card" id="dropCard">
+          <div class="drop-ambient" aria-hidden="true"></div>
+          <div class="drop-corners" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="film-illustration" aria-hidden="true">
+            <div class="film-frame frame-cut-left">
+              <span class="frame-tag">封面</span>
+            </div>
+            <div class="cut-blade blade-left"></div>
+            <div class="film-frame frame-keep">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <path d="M8 6.5l10 5.5-10 5.5v-11z" fill="currentColor"/>
+              </svg>
+              <span class="frame-tag keep">保留正片</span>
+            </div>
+            <div class="cut-blade blade-right"></div>
+            <div class="film-frame frame-cut-right">
+              <span class="frame-tag">闪白定格</span>
+            </div>
+          </div>
+
+          <h1 class="empty-title">拖入视频文件夹，自动精准去头尾</h1>
+          <p class="empty-desc">
+            自动识别开头单帧/多帧静态封面与结尾闪白定格，生成首尾前后帧对照预览，确认后批量高画质导出至「已处理」子目录。
+          </p>
+
+          <div class="empty-actions">
+            <button class="btn btn-primary btn-lg" id="btnEmptyFolder" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              </svg>
+              <span>选择视频文件夹</span>
+            </button>
+            <button class="btn btn-ghost btn-lg" id="btnEmptyFiles" type="button">
+              <span>选择单个或多个视频</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Split Workbench -->
+      <section class="workbench hidden" id="workbench">
+        <!-- Left Queue List -->
+        <aside class="queue-pane" aria-label="视频扫描队列">
+          <div class="queue-header">
+            <label class="check-all">
+              <input type="checkbox" id="chkSelectAll" checked />
+              <span class="custom-check"></span>
+              <span id="queueCountLabel">共 0 个视频</span>
+            </label>
+            <span class="scan-indicator hidden" id="scanIndicator">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="scanIndicatorText">扫描中...</span>
+            </span>
+          </div>
+          <div class="queue-list" id="queueList" role="listbox" aria-label="视频列表"></div>
+        </aside>
+
+        <!-- Right Frame Inspector -->
+        <section class="inspector-pane" id="inspectorPane" aria-label="切点对照预览">
+          <div class="inspector-empty" id="inspectorEmpty">
+            <p>点击左侧任意视频查看首尾切点对比与按帧微调</p>
+          </div>
+
+          <div class="inspector-content hidden" id="inspectorContent">
+            <!-- Inspector Top Bar -->
+            <div class="inspector-head">
+              <div class="inspector-title-wrap">
+                <h2 class="inspector-title" id="inspTitle">6.mp4</h2>
+                <div class="inspector-specs" id="inspSpecs">1080×1882 · 30 fps · 69.71s</div>
+              </div>
+              <div class="inspector-head-actions">
+                <button class="btn btn-subtle btn-sm" id="btnResetItem" type="button" title="恢复自动识别的起止帧">
+                  恢复识别值
+                </button>
+                <button class="btn btn-ghost btn-sm hidden" id="btnPlayOutput" type="button">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  <span>播放成品</span>
+                </button>
+                <button class="btn btn-ghost btn-sm hidden" id="btnRevealOutput" type="button">
+                  <span>定位文件</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Visual Timeline Bar -->
+            <div class="timeline-block">
+              <div class="timeline-meta">
+                <span class="mono" id="tlStartLabel">起：第 1 帧 (00:00.033)</span>
+                <span class="timeline-summary" id="tlSummary">保留 66.93s，切除 2.77s</span>
+                <span class="mono" id="tlEndLabel">止：第 2009 帧 (01:06.967)</span>
+              </div>
+              <div class="timeline-track" aria-hidden="true">
+                <div class="tl-seg tl-head" id="tlSegHead"></div>
+                <div class="tl-seg tl-keep" id="tlSegKeep"></div>
+                <div class="tl-seg tl-tail" id="tlSegTail"></div>
+              </div>
+            </div>
+
+            <!-- Dual Comparison Panels -->
+            <div class="compare-grid">
+              <!-- Head Comparison -->
+              <article class="compare-panel" id="headPanel">
+                <div class="panel-header">
+                  <div class="panel-title-group">
+                    <h3>开头封面切点</h3>
+                    <span class="badge" id="headBadge">单帧封面</span>
+                  </div>
+                  <label class="mini-switch">
+                    <input type="checkbox" id="itemApplyHead" checked />
+                    <span class="switch-track"><span class="switch-thumb"></span></span>
+                    <span>切除开头</span>
+                  </label>
+                </div>
+                <p class="panel-detail" id="headDetail">识别到第 1 帧单帧封面</p>
+
+                <div class="frame-pair">
+                  <figure class="frame-slot frame-removed" id="slotHeadRemoved">
+                    <div class="frame-media">
+                      <img id="imgHeadRemoved" alt="被切除的封面帧" />
+                      <div class="frame-placeholder hidden" id="phHeadRemoved">未切除开头</div>
+                      <div class="cut-stripe" aria-hidden="true"></div>
+                    </div>
+                    <figcaption>
+                      <span class="cap-tag tag-cut">将被切除</span>
+                      <span class="mono" id="capHeadRemoved">第 0 帧</span>
+                    </figcaption>
+                  </figure>
+
+                  <div class="pair-divider" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                      <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/>
+                    </svg>
+                  </div>
+
+                  <figure class="frame-slot frame-kept" id="slotHeadKept">
+                    <div class="frame-media">
+                      <img id="imgHeadKept" alt="保留的新首帧" />
+                      <div class="frame-placeholder hidden" id="phHeadKept">加载中</div>
+                    </div>
+                    <figcaption>
+                      <span class="cap-tag tag-keep">新首帧</span>
+                      <span class="mono" id="capHeadKept">第 1 帧</span>
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="nudge-bar">
+                  <span class="nudge-label">微调新首帧</span>
+                  <div class="nudge-controls">
+                    <button class="nudge-btn" data-nudge="head:-5" type="button">-5帧</button>
+                    <button class="nudge-btn" data-nudge="head:-1" type="button">-1帧</button>
+                    <span class="nudge-readout mono" id="readoutHead">00:00.033</span>
+                    <button class="nudge-btn" data-nudge="head:+1" type="button">+1帧</button>
+                    <button class="nudge-btn" data-nudge="head:+5" type="button">+5帧</button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Tail Comparison -->
+              <article class="compare-panel" id="tailPanel">
+                <div class="panel-header">
+                  <div class="panel-title-group">
+                    <h3>结尾闪白切点</h3>
+                    <span class="badge" id="tailBadge">闪白+定格</span>
+                  </div>
+                  <label class="mini-switch">
+                    <input type="checkbox" id="itemApplyTail" checked />
+                    <span class="switch-track"><span class="switch-thumb"></span></span>
+                    <span>切除结尾</span>
+                  </label>
+                </div>
+                <p class="panel-detail" id="tailDetail">识别到结尾闪白+定格</p>
+
+                <div class="frame-pair">
+                  <figure class="frame-slot frame-kept" id="slotTailKept">
+                    <div class="frame-media">
+                      <img id="imgTailKept" alt="保留的新尾帧" />
+                      <div class="frame-placeholder hidden" id="phTailKept">加载中</div>
+                    </div>
+                    <figcaption>
+                      <span class="cap-tag tag-keep">新尾帧</span>
+                      <span class="mono" id="capTailKept">第 2009 帧</span>
+                    </figcaption>
+                  </figure>
+
+                  <div class="pair-divider" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                      <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/>
+                    </svg>
+                  </div>
+
+                  <figure class="frame-slot frame-removed" id="slotTailRemoved">
+                    <div class="frame-media">
+                      <img id="imgTailRemoved" alt="被切除的结尾帧" />
+                      <div class="frame-placeholder hidden" id="phTailRemoved">未切除结尾</div>
+                      <div class="cut-stripe" aria-hidden="true"></div>
+                    </div>
+                    <figcaption>
+                      <span class="cap-tag tag-cut">将被切除</span>
+                      <span class="mono" id="capTailRemoved">第 2010 帧起</span>
+                    </figcaption>
+                  </figure>
+                </div>
+
+                <div class="nudge-bar">
+                  <span class="nudge-label">微调新尾帧</span>
+                  <div class="nudge-controls">
+                    <button class="nudge-btn" data-nudge="tail:-5" type="button">-5帧</button>
+                    <button class="nudge-btn" data-nudge="tail:-1" type="button">-1帧</button>
+                    <span class="nudge-readout mono" id="readoutTail">01:06.967</span>
+                    <button class="nudge-btn" data-nudge="tail:+1" type="button">+1帧</button>
+                    <button class="nudge-btn" data-nudge="tail:+5" type="button">+5帧</button>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Bottom Export Dock -->
+    <footer class="export-dock" id="exportDock">
+      <div class="dock-left">
+        <button class="output-path-btn" id="btnPickOutputDir" type="button" title="点击修改导出目录">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          </svg>
+          <span class="output-path-label">输出到：</span>
+          <span class="output-path-val" id="outputDirText">源文件夹\已处理</span>
+        </button>
+        <button class="link-btn hidden" id="btnResetOutputDir" type="button">恢复默认</button>
+        <button class="link-btn hidden" id="btnOpenOutputDir" type="button">打开输出目录</button>
+      </div>
+
+      <div class="dock-right">
+        <div class="dock-stats">
+          <span id="dockSummary">拖入视频即可开始扫描</span>
+          <div class="overall-progress hidden" id="overallProgressWrap">
+            <div class="overall-progress-fill" id="overallProgressFill"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-export" id="btnExport" type="button" disabled>
+          <span class="btn-export-shimmer" aria-hidden="true"></span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/>
+          </svg>
+          <span id="btnExportText">全部导出</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Full-Window Drag Overlay -->
+    <div class="drag-overlay hidden" id="dragOverlay" aria-hidden="true">
+      <div class="drag-overlay-box">
+        <div class="drag-pulse-ring"></div>
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4m0 0l-5 5m5-5l5 5"/>
+          <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+        </svg>
+        <p>松开即可导入并自动扫描首尾切点</p>
+      </div>
+    </div>
+
+    <!-- Frame Lightbox -->
+    <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="帧画面放大预览">
+      <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+      <div class="lightbox-panel">
+        <img id="lightboxImg" alt="放大预览帧" />
+        <div class="lightbox-bar">
+          <span id="lightboxCaption" class="mono"></span>
+          <button class="btn btn-ghost btn-sm" id="btnCloseLightbox" type="button">关闭 (Esc)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Stack -->
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
