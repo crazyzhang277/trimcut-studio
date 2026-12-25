@@ -1086,7 +1086,7 @@ btnThemeToggle.addEventListener('click', () => {
 });
 
 // Auto-update management
-let appVersion = '1.0.1';
+let appVersion = '1.0.2';
 let latestUpdateState: UpdateEvent = { status: 'idle' };
 
 function renderUpdatePill(ev: UpdateEvent): void {

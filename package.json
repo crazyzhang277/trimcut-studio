@@ -1,7 +1,7 @@
 {
   "name": "trimcut-studio",
   "productName": "TrimCut 去头尾",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "crazyzhang277",
   "description": "智能识别并批量去除视频开头封面与结尾闪白定格的桌面工具",
   "repository": {
@@ -14,7 +14,7 @@
     "start": "npm run build && electron .",
     "test:core": "npm run build && node scripts/test-core.mjs",
     "dist:dir": "npm run build && electron-builder --win --dir --publish never",
-    "dist": "npm run build && electron-builder --win nsis portable --publish never"
+    "dist": "npm run build && electron-builder --win nsis portable --publish never && node scripts/clean-old-releases.mjs"
   },
   "dependencies": {
     "electron-updater": "^6.6.2",
