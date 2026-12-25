@@ -34,7 +34,8 @@
       {
         "provider": "github",
         "owner": "crazyzhang277",
-        "repo": "trimcut-studio"
+        "repo": "trimcut-studio",
+        "releaseType": "release"
       }
     ],
     "directories": {
