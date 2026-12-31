@@ -93,6 +93,7 @@
         <a class="nav-dl-btn" href="#download">下载</a>
       </div>
     </div>
+    <div class="nav-progress" id="nav-progress" aria-hidden="true"></div>
   </header>
 
   <main id="main-content">
@@ -103,7 +104,7 @@
         <div class="hero-editorial">
           <!-- Left 7 cols: Release telemetry + Inline-visual typography headline -->
           <div class="hero-left">
-            <a class="release-tag" href="#download">
+            <a class="release-tag hero-stagger hs-1" href="#download">
               <span class="dot-accent" aria-hidden="true"></span>
               <span class="mono" id="hero-version-tag">v1.0.3</span>
               <span class="tag-sep" aria-hidden="true">/</span>
@@ -115,7 +116,7 @@
               </svg>
             </a>
 
-            <h1 class="hero-title">
+            <h1 class="hero-title hero-stagger hs-2">
               <span class="ht-row">头尾多余帧，</span>
               <span class="ht-row">
                 <span>一刀</span>
@@ -130,7 +131,7 @@
           </div>
 
           <!-- Right 5 cols: Concise human copy + Ink CTA + Quiet trust strip -->
-          <div class="hero-right">
+          <div class="hero-right hero-stagger hs-3">
             <p class="hero-sub">
               拖进整个素材文件夹，自动找出开头封面与结尾闪白定格。四帧并排核对，本机 GPU 批量安全导出。
             </p>
@@ -163,7 +164,7 @@
         </div>
 
         <!-- Interactive 2-Pane TrimCut Desktop Window -->
-        <div class="hero-stage">
+        <div class="hero-stage hero-stagger hs-4">
           <div class="app-window" role="region" aria-label="TrimCut 审片工作台实时演示">
             <div class="win-bar">
               <div class="win-bar-left">
@@ -241,7 +242,10 @@
                     <strong class="wm-filename" id="sim-clip-title">01-海岸日落.mp4</strong>
                     <span class="wm-spec mono" id="sim-clip-spec">540×960 · 30 fps · 5.60s · 共 168 帧</span>
                   </div>
-                  <button class="wm-reset" id="sim-reset-btn" type="button" hidden>恢复识别值</button>
+                  <div class="wm-top-right">
+                    <span class="wm-live-tc mono" id="sim-live-tc" aria-hidden="true"><span class="dot-keep"></span><span id="sim-live-tc-val">00:00.033</span></span>
+                    <button class="wm-reset" id="sim-reset-btn" type="button" hidden>恢复识别值</button>
+                  </div>
                 </div>
 
                 <!-- Interactive Dual-Blade Timeline -->
@@ -253,7 +257,7 @@
                   </div>
                   <div class="wm-track" id="sim-track">
                     <div class="wm-seg wm-seg-head" id="sim-seg-head"></div>
-                    <div class="wm-seg wm-seg-keep"></div>
+                    <div class="wm-seg wm-seg-keep"><span class="wm-playhead" aria-hidden="true"></span></div>
                     <div class="wm-seg wm-seg-tail" id="sim-seg-tail"></div>
                     <div class="wm-blade" id="sim-handle-head"
                          role="slider" tabindex="0" aria-label="拖动调整开头切点"
@@ -427,6 +431,7 @@
                 <div class="cs-cell" data-idx="3"><span class="cs-img art-coast"></span><span class="cs-num mono">F03</span></div>
                 <div class="cs-cell" data-idx="4"><span class="cs-img art-coast-tail"></span><span class="cs-num mono">F04</span></div>
                 <div class="cs-cell" data-idx="5"><span class="cs-img art-coast-tail"></span><span class="cs-num mono">F05</span></div>
+                <span class="cs-scan-beam" aria-hidden="true"></span>
                 <div class="cs-blade" id="cs-blade" aria-hidden="true"><span>切点</span></div>
               </div>
               <div class="sprocket-row" aria-hidden="true">
@@ -515,6 +520,7 @@
                 <span class="sp-label">原片只读</span>
                 <span class="mono">D:\短剧素材\EP01.mp4</span>
               </div>
+              <div class="sp-flow" aria-hidden="true"><span class="sp-flow-line"></span><span class="sp-flow-dot"></span></div>
               <div class="sp-row is-out">
                 <span class="sp-label">安全写入</span>
                 <span class="mono">D:\短剧素材\已处理\EP01.mp4</span>
