@@ -28,7 +28,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=stitch1">
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳至正文</a>
@@ -120,10 +120,13 @@
               <span class="ht-row">头尾多余帧，</span>
               <span class="ht-row">
                 <span>一刀</span>
-                <span class="inline-film-chip" aria-hidden="true">
-                  <span class="ifc-cut"></span>
-                  <span class="ifc-blade"></span>
-                  <span class="ifc-keep"></span>
+                <span class="inline-scissor-chip" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                    <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+                    <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+                    <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+                  </svg>
                 </span>
                 <span class="ht-accent">切干净</span><span>。</span>
               </span>
@@ -196,7 +199,7 @@
                 </div>
                 <div class="queue-list" role="tablist" aria-label="切换示例视频">
                   <button class="q-item is-active" type="button" role="tab" aria-selected="true" data-preset="coast">
-                    <span class="q-thumb art-coast" aria-hidden="true"></span>
+                    <span class="q-thumb" style="background-image:url('./assets/frames/coast-thumb.jpg')" aria-hidden="true"></span>
                     <span class="q-info">
                       <span class="q-name">01-海岸日落.mp4</span>
                       <span class="q-tags">
@@ -208,7 +211,7 @@
                   </button>
 
                   <button class="q-item" type="button" role="tab" aria-selected="false" data-preset="city">
-                    <span class="q-thumb art-city" aria-hidden="true"></span>
+                    <span class="q-thumb" style="background-image:url('./assets/frames/city-night.jpg')" aria-hidden="true"></span>
                     <span class="q-info">
                       <span class="q-name">02-城市夜景.mp4</span>
                       <span class="q-tags">
@@ -220,7 +223,7 @@
                   </button>
 
                   <button class="q-item" type="button" role="tab" aria-selected="false" data-preset="clean">
-                    <span class="q-thumb art-mountain-head" aria-hidden="true"></span>
+                    <span class="q-thumb" style="background-image:url('./assets/frames/clean-dialog.jpg')" aria-hidden="true"></span>
                     <span class="q-info">
                       <span class="q-name">04-纯正片片段.mp4</span>
                       <span class="q-tags">
@@ -232,6 +235,7 @@
                 </div>
                 <div class="queue-foot mono">
                   <span>输出至：\已处理\</span>
+                  <a class="queue-export-pill" href="#download">批量导出</a>
                 </div>
               </aside>
 
@@ -252,7 +256,9 @@
                 <div class="wm-timeline">
                   <div class="wm-tl-meta">
                     <span class="mono" id="sim-start-readout">起 第 1 帧 (00:00.033)</span>
-                    <strong id="sim-summary-readout">保留 4.00s，切除 1.60s (48 帧)</strong>
+                    <span class="wm-tl-center">
+                      <strong id="sim-summary-readout">保留 4.00s，切除 1.60s (48 帧)</strong>
+                    </span>
                     <span class="mono" id="sim-end-readout">止 第 120 帧 (00:04.000)</span>
                   </div>
                   <div class="wm-track" id="sim-track">
@@ -425,12 +431,12 @@
                 <span></span><span></span><span></span><span></span><span></span><span></span>
               </div>
               <div class="contact-sheet" id="contact-sheet" data-mode="single" aria-label="开头抽帧序列示意">
-                <div class="cs-cell" data-idx="0"><span class="cs-img art-cover-dark"></span><span class="cs-num mono">F00</span></div>
-                <div class="cs-cell" data-idx="1"><span class="cs-img art-coast"></span><span class="cs-num mono">F01</span></div>
-                <div class="cs-cell" data-idx="2"><span class="cs-img art-coast"></span><span class="cs-num mono">F02</span></div>
-                <div class="cs-cell" data-idx="3"><span class="cs-img art-coast"></span><span class="cs-num mono">F03</span></div>
-                <div class="cs-cell" data-idx="4"><span class="cs-img art-coast-tail"></span><span class="cs-num mono">F04</span></div>
-                <div class="cs-cell" data-idx="5"><span class="cs-img art-coast-tail"></span><span class="cs-num mono">F05</span></div>
+                <div class="cs-cell" data-idx="0"><span class="cs-img"></span><span class="cs-num mono">F00</span></div>
+                <div class="cs-cell" data-idx="1"><span class="cs-img"></span><span class="cs-num mono">F01</span></div>
+                <div class="cs-cell" data-idx="2"><span class="cs-img"></span><span class="cs-num mono">F02</span></div>
+                <div class="cs-cell" data-idx="3"><span class="cs-img"></span><span class="cs-num mono">F03</span></div>
+                <div class="cs-cell" data-idx="4"><span class="cs-img"></span><span class="cs-num mono">F04</span></div>
+                <div class="cs-cell" data-idx="5"><span class="cs-img"></span><span class="cs-num mono">F05</span></div>
                 <span class="cs-scan-beam" aria-hidden="true"></span>
                 <div class="cs-blade" id="cs-blade" aria-hidden="true"><span>切点</span></div>
               </div>
@@ -709,6 +715,6 @@
     </div>
   </div>
 
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=stitch1" defer></script>
 </body>
 </html>

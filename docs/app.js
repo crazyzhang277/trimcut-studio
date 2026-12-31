@@ -364,6 +364,17 @@
   }
 
   /* ==================== 3. Interactive Hero Workbench ==================== */
+  var FRAME_IMG = {
+    coverDrama: './assets/frames/cover-drama.jpg',
+    coastThumb: './assets/frames/coast-thumb.jpg',
+    coastHead: './assets/frames/coast-head.jpg',
+    cityNight: './assets/frames/city-night.jpg',
+    bridgeCry: './assets/frames/seq-f04.jpg',
+    cleanDialog: './assets/frames/clean-dialog.jpg',
+    officeCoffee: './assets/frames/seq-f01.jpg',
+    officeNight: './assets/frames/seq-f03.jpg'
+  };
+
   var PRESETS = {
     coast: {
       title: '01-海岸日落.mp4',
@@ -374,7 +385,7 @@
       defaultEnd: 120,
       defaultTrimHead: true,
       defaultTrimTail: true,
-      art: { headCut: 'art-cover-dark', headKeep: 'art-coast', tailKeep: 'art-coast-tail', tailCut: 'art-flash-white' }
+      art: { headCut: FRAME_IMG.coverDrama, headKeep: FRAME_IMG.coastHead, tailKeep: FRAME_IMG.coastThumb, tailCut: 'flash' }
     },
     city: {
       title: '02-城市夜景.mp4',
@@ -385,7 +396,7 @@
       defaultEnd: 143,
       defaultTrimHead: true,
       defaultTrimTail: true,
-      art: { headCut: 'art-cover-forest', headKeep: 'art-city', tailKeep: 'art-city-tail', tailCut: 'art-flash-white' }
+      art: { headCut: FRAME_IMG.coverDrama, headKeep: FRAME_IMG.cityNight, tailKeep: FRAME_IMG.bridgeCry, tailCut: 'flash' }
     },
     clean: {
       title: '04-纯正片片段.mp4',
@@ -396,7 +407,7 @@
       defaultEnd: 104,
       defaultTrimHead: false,
       defaultTrimTail: false,
-      art: { headCut: 'art-mountain-head', headKeep: 'art-mountain-head', tailKeep: 'art-mountain-tail', tailCut: 'art-mountain-tail' }
+      art: { headCut: FRAME_IMG.cleanDialog, headKeep: FRAME_IMG.cleanDialog, tailKeep: FRAME_IMG.officeCoffee, tailCut: FRAME_IMG.officeCoffee }
     }
   };
 
@@ -423,10 +434,16 @@
 
     function getPreset() { return PRESETS[presetKey]; }
 
-    function setArt(id, cls, animate) {
+    function setArt(id, src, animate) {
       var el = document.getElementById(id);
       if (!el) return;
-      el.className = 'mock-scene ' + cls;
+      if (src === 'flash') {
+        el.className = 'mock-scene art-flash-white';
+        el.style.backgroundImage = '';
+      } else {
+        el.className = 'mock-scene';
+        el.style.backgroundImage = 'url("' + src + '")';
+      }
       if (animate) {
         void el.offsetWidth;
         el.classList.add('is-swap');
@@ -683,17 +700,17 @@
     single: {
       caption: '第 0 帧跳变强度 46.6 → 从第 1 帧开始导出',
       cutCount: 1,
-      arts: ['art-cover-dark', 'art-coast', 'art-coast', 'art-coast', 'art-coast-tail', 'art-coast-tail']
+      imgs: [FRAME_IMG.coverDrama, FRAME_IMG.officeCoffee, FRAME_IMG.officeNight, FRAME_IMG.bridgeCry, FRAME_IMG.coastThumb, FRAME_IMG.coastHead]
     },
     multi: {
       caption: '连续静态封面 0.1s–3.5s → 精准卡在跳变点切入正片',
       cutCount: 3,
-      arts: ['art-cover-forest', 'art-cover-forest', 'art-cover-forest', 'art-city', 'art-city', 'art-city-tail']
+      imgs: [FRAME_IMG.coverDrama, FRAME_IMG.coverDrama, FRAME_IMG.coverDrama, FRAME_IMG.cityNight, FRAME_IMG.bridgeCry, FRAME_IMG.officeNight]
     },
     clean: {
       caption: '未检出静态封面 → 整条无损原样复制，不重编码',
       cutCount: 0,
-      arts: ['art-mountain-head', 'art-mountain-head', 'art-mountain-head', 'art-mountain-tail', 'art-mountain-tail', 'art-mountain-tail']
+      imgs: [FRAME_IMG.cleanDialog, FRAME_IMG.officeCoffee, FRAME_IMG.officeNight, FRAME_IMG.bridgeCry, FRAME_IMG.coastThumb, FRAME_IMG.cityNight]
     }
   };
 
@@ -712,7 +729,7 @@
       cells.forEach(function (cell, idx) {
         cell.classList.toggle('is-dim', idx < info.cutCount);
         var img = cell.querySelector('.cs-img');
-        if (img) img.className = 'cs-img ' + info.arts[idx];
+        if (img) img.style.backgroundImage = 'url("' + info.imgs[idx] + '")';
       });
 
       if (blade) {
