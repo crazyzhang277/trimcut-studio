@@ -11,7 +11,7 @@
 
 无需安装 Python 或额外配置 FFmpeg 环境变量，下载即用，支持安装版与单文件便携版。
 
-[前往下载最新版](https://github.com/crazyzhang277/trimcut-studio/releases/latest) · [功能亮点](#核心功能) · [界面预览](#运行界面预览) · [快捷键](#审片快捷键) · [开发构建](#本地开发与构建)
+[官方网站](https://crazyzhang277.github.io/trimcut-studio/) · [前往下载最新版](https://github.com/crazyzhang277/trimcut-studio/releases/latest) · [功能亮点](#核心功能) · [界面预览](#运行界面预览) · [快捷键](#审片快捷键) · [开发构建](#本地开发与构建)
 
 </div>
 

@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrimCut 去头尾工作台 — 智能识别并批量去除视频开头封面与结尾闪白定格</title>
+  <meta name="description" content="TrimCut 去头尾工作台是一款开源免费的 Windows 桌面工具。内置 FFmpeg 与 GPU 硬件加速，自动识别开头静态封面与结尾闪白定格，四帧并排对照按帧微调，无损安全批量导出。">
+  <meta name="theme-color" content="#f5f4f1">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TrimCut 去头尾工作台 — 一拖即净，精准切除开头封面与结尾闪白">
+  <meta property="og:description" content="智能首尾帧识别、四帧对照按帧微调、GPU 硬件加速批量导出、GitHub Releases 自动覆盖更新。">
+  <meta property="og:url" content="https://crazyzhang277.github.io/trimcut-studio/">
+  <meta property="og:image" content="https://crazyzhang277.github.io/trimcut-studio/screenshots/02-workbench-light.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="./assets/icon.png">
+  <link rel="apple-touch-icon" href="./assets/icon.png">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('trimcut_site_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#121418');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至主要内容</a>
+
+  <!-- Sticky Glassmorphic Navigation -->
+  <header class="site-nav" id="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="TrimCut 去头尾工作台 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="28" height="28" fill="none">
+            <rect x="2" y="2" width="60" height="60" rx="15" fill="#1b1f26"/>
+            <rect x="11" y="15" width="42" height="34" rx="5" fill="#262c36" stroke="#3c4452" stroke-width="2"/>
+            <g fill="#151920">
+              <rect x="14" y="18" width="5" height="4" rx="1"/>
+              <rect x="22" y="18" width="5" height="4" rx="1"/>
+              <rect x="30" y="18" width="5" height="4" rx="1"/>
+              <rect x="38" y="18" width="5" height="4" rx="1"/>
+              <rect x="45" y="18" width="5" height="4" rx="1"/>
+              <rect x="14" y="42" width="5" height="4" rx="1"/>
+              <rect x="22" y="42" width="5" height="4" rx="1"/>
+              <rect x="30" y="42" width="5" height="4" rx="1"/>
+              <rect x="38" y="42" width="5" height="4" rx="1"/>
+              <rect x="45" y="42" width="5" height="4" rx="1"/>
+            </g>
+            <rect x="22" y="23.5" width="20" height="17" rx="3" fill="#dffaf0" stroke="#24c18c" stroke-width="2.2"/>
+            <path d="M29.5 28.2L37 32L29.5 35.8V28.2Z" fill="#e9eef5"/>
+            <path d="M29.5 28.2L37 32L29.5 35.8V28.2Z" fill="#ffffff"/>
+            <line x1="20" y1="11" x2="20" y2="53" stroke="#ec6c40" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="20" cy="10.5" r="3" fill="#ec6c40"/>
+            <circle cx="20" cy="53.5" r="3" fill="#ec6c40"/>
+            <line x1="44" y1="11" x2="44" y2="53" stroke="#ec6c40" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="44" cy="10.5" r="3" fill="#ec6c40"/>
+            <circle cx="44" cy="53.5" r="3" fill="#ec6c40"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>TrimCut</strong>
+          <span class="brand-sub">去头尾工作台</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#simulator">交互演示</a>
+        <a href="#showcase">界面预览</a>
+        <a href="#features">核心引擎</a>
+        <a href="#download">下载安装</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="version-pill" id="nav-version-badge" href="#download" title="查看最新版本与更新日志">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="nav-version-text">v1.0.3</span>
+        </a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换深色暗房主题" title="切换暖白浅色 / 中性暗房主题">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span class="theme-label" id="theme-label">浅色</span>
+        </button>
+        <a class="icon-link" href="https://github.com/crazyzhang277/trimcut-studio" target="_blank" rel="noopener noreferrer" aria-label="访问 GitHub 仓库" title="GitHub 仓库">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- Hero Section -->
+    <section class="hero" id="top">
+      <div class="hero-ruler" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-pill">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="hero-version-tag">v1.0.3</span>
+          <span class="pill-sep" aria-hidden="true">·</span>
+          <span>Windows x64 · 内置 FFmpeg 零依赖</span>
+        </div>
+
+        <h1 class="hero-title">
+          <span class="title-line">一拖即净，精准切除</span>
+          <span class="title-line title-accent-wrap">
+            <span class="blade-marker blade-left" aria-hidden="true"></span>
+            <span class="title-highlight">开头封面与结尾闪白</span>
+            <span class="blade-marker blade-right" aria-hidden="true"></span>
+          </span>
+        </h1>
+
+        <p class="hero-desc">
+          专为短视频批量剪辑与素材清洗打造的桌面审片台。自动识别单帧/多帧静态封面与结尾闪白定格，
+          提供四帧并排对照与按帧微调，调用 GPU 硬件加速安全批量导出。
+        </p>
+
+        <div class="hero-cta-row">
+          <a class="btn btn-primary btn-cta" id="hero-setup-btn"
+             href="https://github.com/crazyzhang277/trimcut-studio/releases/download/v1.0.3/TrimCut-Setup-1.0.3.exe">
+            <span class="btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </span>
+            <span class="btn-stack">
+              <span class="btn-main">下载 Windows 安装版</span>
+              <span class="btn-sub" id="hero-setup-sub">TrimCut-Setup-1.0.3.exe · 124.1 MB</span>
+            </span>
+          </a>
+
+          <a class="btn btn-secondary btn-cta" id="hero-portable-btn"
+             href="https://github.com/crazyzhang277/trimcut-studio/releases/download/v1.0.3/TrimCut-1.0.3-Portable.exe">
+            <span class="btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="12" rx="2"/>
+                <path d="M8 20h8M12 16v4"/>
+              </svg>
+            </span>
+            <span class="btn-stack">
+              <span class="btn-main">下载单文件便携版</span>
+              <span class="btn-sub" id="hero-portable-sub">TrimCut-1.0.3-Portable.exe · 112.8 MB</span>
+            </span>
+          </a>
+        </div>
+
+        <div class="hero-meta">
+          <span>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13 4.5L6.5 11L3 7.5"/></svg>
+            开源免费 · 无广告无水印
+          </span>
+          <span>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>
+            应用内自动检查覆盖更新
+          </span>
+          <a href="https://github.com/crazyzhang277/trimcut-studio/releases" target="_blank" rel="noopener noreferrer">
+            全部历史版本 ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive TrimCut Filmstrip Simulator -->
+    <section class="section simulator-section" id="simulator">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            在线交互体验
+          </span>
+          <h2>亲手拖动切刀，感受按帧精调</h2>
+          <p>按 1:1 复刻 TrimCut v1.0.3 审片工作台交互——拖动双色时间轴切刀、点击 ±1/±5 帧微调或切换识别开关。</p>
+        </div>
+
+        <div class="workbench-shell reveal" role="region" aria-label="TrimCut 交互式去头尾模拟器">
+          <!-- Window Title Bar -->
+          <div class="wb-titlebar">
+            <div class="wb-title-left">
+              <div class="wb-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="wb-app-name">TrimCut 去头尾工作台</span>
+              <span class="wb-gpu-badge">
+                <span class="keep-dot" aria-hidden="true"></span>
+                NVIDIA NVENC 硬件加速
+              </span>
+            </div>
+            <div class="wb-presets" role="tablist" aria-label="示例视频片段">
+              <button class="preset-tab is-active" type="button" role="tab" aria-selected="true" data-preset="coast">
+                <span class="preset-name">01-海岸日落.mp4</span>
+                <span class="preset-meta">单帧封面</span>
+              </button>
+              <button class="preset-tab" type="button" role="tab" aria-selected="false" data-preset="city">
+                <span class="preset-name">02-城市夜景.mp4</span>
+                <span class="preset-meta">多帧封面</span>
+              </button>
+              <button class="preset-tab" type="button" role="tab" aria-selected="false" data-preset="clean">
+                <span class="preset-name">04-纯正片片段.mp4</span>
+                <span class="preset-meta is-keep">原样复制</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="wb-body">
+            <!-- File Header & Reset -->
+            <div class="wb-clip-header">
+              <div>
+                <h3 class="wb-clip-title" id="sim-clip-title">01-海岸日落.mp4</h3>
+                <p class="wb-clip-spec" id="sim-clip-spec">540×960 · 30 fps · 5.60s · 441 KB · 共 168 帧</p>
+              </div>
+              <button class="wb-reset-btn" id="sim-reset-btn" type="button" hidden>
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3h3"/>
+                </svg>
+                恢复识别值
+              </button>
+            </div>
+
+            <!-- Interactive Dual-Blade Timeline -->
+            <div class="wb-timeline-card">
+              <div class="wb-timeline-readout">
+                <span class="mono-val" id="sim-start-readout">起：第 1 帧 (00:00.033)</span>
+                <span class="summary-val" id="sim-summary-readout">保留 4.00s，共切除 1.60s (48 帧)</span>
+                <span class="mono-val" id="sim-end-readout">止：第 120 帧 (00:04.000)</span>
+              </div>
+
+              <div class="wb-track" id="sim-track">
+                <div class="wb-seg wb-seg-cut-head" id="sim-seg-head" aria-hidden="true"></div>
+                <div class="wb-seg wb-seg-keep" id="sim-seg-keep" aria-hidden="true"></div>
+                <div class="wb-seg wb-seg-cut-tail" id="sim-seg-tail" aria-hidden="true"></div>
+
+                <div class="wb-blade wb-blade-head" id="sim-handle-head"
+                     role="slider" tabindex="0" aria-label="调整开头切点"
+                     aria-valuemin="0" aria-valuemax="166" aria-valuenow="1" aria-valuetext="第 1 帧">
+                  <span class="blade-grip" aria-hidden="true"></span>
+                </div>
+                <div class="wb-blade wb-blade-tail" id="sim-handle-tail"
+                     role="slider" tabindex="0" aria-label="调整结尾切点"
+                     aria-valuemin="1" aria-valuemax="167" aria-valuenow="120" aria-valuetext="第 120 帧">
+                  <span class="blade-grip" aria-hidden="true"></span>
+                </div>
+              </div>
+              <p class="wb-track-hint">拖拽左右陶土色切刀滑块，或在聚焦后按左右方向键逐帧移动</p>
+            </div>
+
+            <!-- Four-Frame Inspection Grid -->
+            <div class="wb-cards-grid">
+              <!-- Head Cover Cut Card -->
+              <article class="wb-cut-card">
+                <div class="wb-card-top">
+                  <div class="wb-card-heading">
+                    <h4>开头封面切点</h4>
+                    <span class="tag-pill tag-accent" id="sim-head-tag">单帧封面</span>
+                  </div>
+                  <label class="studio-switch">
+                    <input type="checkbox" id="sim-head-toggle" checked>
+                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                    <span class="switch-text">切除开头</span>
+                  </label>
+                </div>
+                <p class="wb-card-desc" id="sim-head-desc">识别到第 1 帧单帧封面（跳变强度 46.6）</p>
+
+                <div class="wb-pair">
+                  <div class="wb-frame-col">
+                    <div class="wb-media-well">
+                      <div class="wb-frame is-cut" id="sim-frame-head-cut">
+                        <span class="cut-corner-badge" id="sim-head-badge">将切除</span>
+                        <div class="mock-scene" id="sim-art-head-cut"></div>
+                      </div>
+                    </div>
+                    <div class="wb-frame-meta">
+                      <span class="frame-chip chip-accent" id="sim-head-cut-chip">将被切除</span>
+                      <span class="mono-val" id="sim-head-cut-label">第 0 帧</span>
+                    </div>
+                  </div>
+
+                  <div class="wb-scissor" id="sim-head-scissor" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                      <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+                      <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+                      <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+                    </svg>
+                  </div>
+
+                  <div class="wb-frame-col">
+                    <div class="wb-media-well">
+                      <div class="wb-frame is-keep">
+                        <div class="mock-scene" id="sim-art-head-keep"></div>
+                      </div>
+                    </div>
+                    <div class="wb-frame-meta">
+                      <span class="frame-chip chip-keep">新首帧</span>
+                      <span class="mono-val" id="sim-head-keep-label">第 1 帧</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="wb-nudge-bar">
+                  <span class="nudge-label">微调新首帧</span>
+                  <div class="nudge-controls">
+                    <button type="button" class="nudge-btn" data-target="head" data-delta="-5">-5帧</button>
+                    <button type="button" class="nudge-btn" data-target="head" data-delta="-1">-1帧</button>
+                    <span class="nudge-tc mono-val" id="sim-head-tc">00:00.033</span>
+                    <button type="button" class="nudge-btn" data-target="head" data-delta="1">+1帧</button>
+                    <button type="button" class="nudge-btn" data-target="head" data-delta="5">+5帧</button>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Tail Flash-White Cut Card -->
+              <article class="wb-cut-card">
+                <div class="wb-card-top">
+                  <div class="wb-card-heading">
+                    <h4>结尾闪白切点</h4>
+                    <span class="tag-pill tag-accent" id="sim-tail-tag">闪白+定格 · 1.57s</span>
+                  </div>
+                  <label class="studio-switch">
+                    <input type="checkbox" id="sim-tail-toggle" checked>
+                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                    <span class="switch-text">切除结尾</span>
+                  </label>
+                </div>
+                <p class="wb-card-desc" id="sim-tail-desc">识别到结尾闪白+定格（白峰亮度 255，共切除 47 帧 / 1.57s）</p>
+
+                <div class="wb-pair">
+                  <div class="wb-frame-col">
+                    <div class="wb-media-well">
+                      <div class="wb-frame is-keep">
+                        <div class="mock-scene" id="sim-art-tail-keep"></div>
+                      </div>
+                    </div>
+                    <div class="wb-frame-meta">
+                      <span class="frame-chip chip-keep">新尾帧</span>
+                      <span class="mono-val" id="sim-tail-keep-label">第 120 帧</span>
+                    </div>
+                  </div>
+
+                  <div class="wb-scissor" id="sim-tail-scissor" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                      <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+                      <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+                      <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+                    </svg>
+                  </div>
+
+                  <div class="wb-frame-col">
+                    <div class="wb-media-well">
+                      <div class="wb-frame is-cut" id="sim-frame-tail-cut">
+                        <span class="cut-corner-badge" id="sim-tail-badge">将切除</span>
+                        <div class="mock-scene" id="sim-art-tail-cut"></div>
+                      </div>
+                    </div>
+                    <div class="wb-frame-meta">
+                      <span class="frame-chip chip-accent" id="sim-tail-cut-chip">将被切除</span>
+                      <span class="mono-val" id="sim-tail-cut-label">第 121 帧起</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="wb-nudge-bar">
+                  <span class="nudge-label">微调新尾帧</span>
+                  <div class="nudge-controls">
+                    <button type="button" class="nudge-btn" data-target="tail" data-delta="-5">-5帧</button>
+                    <button type="button" class="nudge-btn" data-target="tail" data-delta="-1">-1帧</button>
+                    <span class="nudge-tc mono-val" id="sim-tail-tc">00:04.000</span>
+                    <button type="button" class="nudge-btn" data-target="tail" data-delta="1">+1帧</button>
+                    <button type="button" class="nudge-btn" data-target="tail" data-delta="5">+5帧</button>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real App Screenshot Gallery -->
+    <section class="section showcase-section" id="showcase">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            实机运行截图
+          </span>
+          <h2>暖白工作台与中性暗房，昼夜皆清晰</h2>
+          <p>审片画框采用柔和冷雾灰底衬托，即使纯白闪白帧也能一眼分辨边界。点击任意截图可放大审阅。</p>
+        </div>
+
+        <div class="gallery-tabs reveal" role="tablist" aria-label="界面截图视图">
+          <button class="gallery-tab is-active" type="button" role="tab" aria-selected="true" data-view="light">审片工作台 · 暖白浅色</button>
+          <button class="gallery-tab" type="button" role="tab" aria-selected="false" data-view="dark">审片工作台 · 中性暗房</button>
+          <button class="gallery-tab" type="button" role="tab" aria-selected="false" data-view="empty">极简空态 · 拖拽导入</button>
+          <button class="gallery-tab" type="button" role="tab" aria-selected="false" data-view="compare">左右对比 (浅色 / 深色)</button>
+        </div>
+
+        <div class="gallery-stage reveal" id="gallery-stage">
+          <!-- Single View -->
+          <div class="gallery-single" id="gallery-single">
+            <button class="screenshot-trigger" id="screenshot-zoom-btn" type="button" aria-label="放大查看截图">
+              <img id="gallery-main-img"
+                   src="./screenshots/02-workbench-light.png"
+                   alt="TrimCut 暖白浅色审片工作台实机截图"
+                   loading="lazy">
+              <span class="zoom-hint" aria-hidden="true">点击放大核对细节</span>
+            </button>
+            <p class="gallery-caption" id="gallery-caption">默认暖白浅色工作台：左侧队列标签直观展示裁切量，右侧四帧并排对照并支持 ±1/±5 帧实时抽帧刷新。</p>
+          </div>
+
+          <!-- Split Curtain Comparison View -->
+          <div class="gallery-compare" id="gallery-compare" hidden>
+            <div class="compare-frame" id="compare-frame">
+              <img class="compare-img compare-base"
+                   src="./screenshots/03-workbench-dark.png"
+                   alt="TrimCut 深色暗房模式截图"
+                   draggable="false">
+              <div class="compare-overlay" id="compare-overlay">
+                <img class="compare-img"
+                     src="./screenshots/02-workbench-light.png"
+                     alt="TrimCut 暖白浅色模式截图"
+                     draggable="false">
+              </div>
+              <span class="compare-label compare-label-left">暖白浅色</span>
+              <span class="compare-label compare-label-right">中性暗房</span>
+              <div class="compare-divider" id="compare-divider"
+                   role="slider" tabindex="0" aria-label="拖动对比浅色与深色界面"
+                   aria-valuemin="5" aria-valuemax="95" aria-valuenow="50">
+                <span class="compare-knob" aria-hidden="true">⇆</span>
+              </div>
+            </div>
+            <p class="gallery-caption">左右拖动分割线，实时对比暖白浅色默认主题与零偏色中性暗房深色主题。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Engine Bento Grid -->
+    <section class="section features-section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            核心工程能力
+          </span>
+          <h2>为高吞吐短视频批量审片而生</h2>
+          <p>从帧间差分算法、GPU 硬编探测到防覆盖安全输出，每一处设计都围绕真实剪辑流打磨。</p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Wide Card: Signal Detection Engine -->
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-card-head">
+              <span class="bento-badge badge-accent">智能检测引擎</span>
+              <h3>灰度均值 + 帧间差分 (MAD) 双通道定位</h3>
+              <p>自动区分单帧封面、0.1s–3.5s 多帧静态图文封面与纯正片；结尾剥离黑屏后沿泛白坡道回溯，精准卡在<strong>泛白前 1 帧</strong>切除，可选「兼容纯定格结尾」。</p>
+            </div>
+            <div class="signal-diagram" aria-hidden="true">
+              <svg viewBox="0 0 680 175" width="100%" height="100%" role="img" aria-label="首尾帧检测信号曲线示意图">
+                <!-- Cut zones -->
+                <rect x="24" y="20" width="96" height="118" rx="6" class="sig-cut-zone"/>
+                <rect x="524" y="20" width="132" height="118" rx="6" class="sig-cut-zone"/>
+                <rect x="120" y="20" width="404" height="118" rx="4" class="sig-keep-zone"/>
+
+                <!-- Baseline grid -->
+                <line x1="24" y1="138" x2="656" y2="138" class="sig-axis"/>
+                <line x1="24" y1="78" x2="656" y2="78" class="sig-grid"/>
+                <line x1="24" y1="36" x2="656" y2="36" class="sig-grid"/>
+
+                <!-- MAD jump curve (head) + Luma curve (tail) -->
+                <path d="M24 128 L52 127 L84 128 L112 126 L120 44 L132 104 L165 92 L205 106 L252 88 L298 102 L348 86 L396 98 L448 92 L496 101 L524 102 L542 52 L558 29 L625 29 L638 134 L656 135"
+                      class="sig-curve" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+                <!-- Blade lines -->
+                <line x1="120" y1="12" x2="120" y2="146" class="sig-blade"/>
+                <circle cx="120" cy="12" r="4.5" class="sig-blade-dot"/>
+                <line x1="524" y1="12" x2="524" y2="146" class="sig-blade"/>
+                <circle cx="524" cy="12" r="4.5" class="sig-blade-dot"/>
+
+                <!-- Key points -->
+                <circle cx="120" cy="44" r="4.5" class="sig-pt-accent"/>
+                <circle cx="558" cy="29" r="4.5" class="sig-pt-accent"/>
+
+                <!-- Labels -->
+                <text x="72" y="158" text-anchor="middle" class="sig-txt-accent">静态封面段</text>
+                <text x="120" y="170" text-anchor="middle" class="sig-txt-muted">MAD 跳变切点</text>
+                <text x="322" y="158" text-anchor="middle" class="sig-txt-keep">正片保留区间（音频原样硬切）</text>
+                <text x="590" y="158" text-anchor="middle" class="sig-txt-accent">闪白定格+黑帧</text>
+                <text x="524" y="170" text-anchor="middle" class="sig-txt-muted">泛白前 1 帧</text>
+                <text x="558" y="21" text-anchor="middle" class="sig-txt-muted">白峰 255</text>
+              </svg>
+            </div>
+            <div class="bento-footnote">
+              <span>保护单条手动微调：切换顶部全局规则不会无声覆盖已调视频</span>
+              <span>纯正片自动跳过重编码</span>
+            </div>
+          </article>
+
+          <!-- GPU Acceleration Card -->
+          <article class="bento-card reveal">
+            <div class="bento-card-head">
+              <span class="bento-badge badge-keep">硬件加速</span>
+              <h3>自动探测本机最强 GPU 编码器</h3>
+              <p>启动时按优先级自动探测可用硬编，并按原码率区间高画质输出；无需裁剪的片段直接无损复制。</p>
+            </div>
+            <ol class="gpu-cascade">
+              <li class="gpu-step is-top">
+                <span class="gpu-rank">1</span>
+                <span class="gpu-name">NVIDIA NVENC</span>
+                <span class="gpu-tag">首选</span>
+              </li>
+              <li class="gpu-step">
+                <span class="gpu-rank">2</span>
+                <span class="gpu-name">Intel QSV</span>
+              </li>
+              <li class="gpu-step">
+                <span class="gpu-rank">3</span>
+                <span class="gpu-name">AMD AMF</span>
+              </li>
+              <li class="gpu-step">
+                <span class="gpu-rank">4</span>
+                <span class="gpu-name">Windows MediaFoundation</span>
+              </li>
+              <li class="gpu-step">
+                <span class="gpu-rank">5</span>
+                <span class="gpu-name">CPU libx264 (CRF 18)</span>
+              </li>
+            </ol>
+          </article>
+
+          <!-- Safe Output & Formats Card -->
+          <article class="bento-card reveal">
+            <div class="bento-card-head">
+              <span class="bento-badge badge-slate">安全无损</span>
+              <h3>永不覆写原始素材</h3>
+              <p>默认导出至独立的 <code>已处理</code> 子目录，内置源路径冲突拦截与随时取消导出机制，音频硬切零漂移。</p>
+            </div>
+            <div class="path-guard" aria-label="输出目录保护示意图">
+              <div class="path-row">
+                <span class="path-badge path-orig">原片只读</span>
+                <span class="mono-val">D:\素材合集\01-海岸日落.mp4</span>
+              </div>
+              <div class="path-arrow" aria-hidden="true">↓ 自动隔离写入</div>
+              <div class="path-row is-safe">
+                <span class="path-badge path-out">成品输出</span>
+                <span class="mono-val">D:\素材合集\已处理\01-海岸日落.mp4</span>
+              </div>
+            </div>
+            <div class="format-pills" aria-label="支持的视频容器格式">
+              <span>.mp4</span><span>.mov</span><span>.mkv</span><span>.avi</span>
+              <span>.webm</span><span>.m4v</span><span>.flv</span><span>.ts</span>
+            </div>
+          </article>
+
+          <!-- Interactive Shortcut Keycap Matrix -->
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-card-head">
+              <span class="bento-badge badge-slate">高效审片</span>
+              <h3>全键盘审片快捷键矩阵</h3>
+              <p>双手不离键盘即可飞速过片、勾选与微调首尾帧。点击或悬停下方按键查看对应操作。</p>
+            </div>
+            <div class="keymap-layout">
+              <div class="keymap-grid" role="group" aria-label="审片快捷键列表">
+                <button type="button" class="key-group is-active" data-key-desc="切换上一条 / 下一条视频，左侧队列滑轨指示条同步跟随">
+                  <span class="keycaps"><kbd>↑</kbd><kbd>↓</kbd></span>
+                  <span class="key-title">切换视频</span>
+                </button>
+                <button type="button" class="key-group" data-key-desc="勾选或取消勾选当前视频，控制是否参与本次批量导出">
+                  <span class="keycaps"><kbd>Space</kbd></span>
+                  <span class="key-title">勾选 / 跳过</span>
+                </button>
+                <button type="button" class="key-group" data-key-desc="开头新首帧向前 / 向后微调 1 帧，实时抽帧刷新左侧对比画框">
+                  <span class="keycaps"><kbd>Q</kbd><kbd>E</kbd></span>
+                  <span class="key-title">开头 ±1 帧</span>
+                </button>
+                <button type="button" class="key-group" data-key-desc="结尾新尾帧向前 / 向后微调 1 帧，精准卡在泛白前 1 帧">
+                  <span class="keycaps"><kbd>←</kbd><kbd>→</kbd></span>
+                  <span class="key-title">结尾 ±1 帧</span>
+                </button>
+                <button type="button" class="key-group" data-key-desc="配合 Q/E 或 ←/→ 实现 ±5 帧快速大幅步进">
+                  <span class="keycaps"><kbd>Shift</kbd> + 切帧</span>
+                  <span class="key-title">±5 帧快调</span>
+                </button>
+                <button type="button" class="key-group" data-key-desc="关闭高清放大预览灯箱（Lightbox），返回四帧审片工作台">
+                  <span class="keycaps"><kbd>Esc</kbd></span>
+                  <span class="key-title">关闭灯箱</span>
+                </button>
+              </div>
+              <div class="keymap-readout" id="keymap-readout" aria-live="polite">
+                <strong>切换视频</strong> — 切换上一条 / 下一条视频，左侧队列滑轨指示条同步跟随
+              </div>
+            </div>
+          </article>
+
+          <!-- Full-width Workflow + Auto-update Ribbon -->
+          <article class="bento-card bento-full reveal">
+            <div class="workflow-split">
+              <div class="workflow-steps">
+                <span class="bento-badge badge-keep">三步极速上手</span>
+                <ol class="step-list">
+                  <li>
+                    <span class="step-num">01</span>
+                    <div>
+                      <strong>拖入文件夹</strong>
+                      <p>递归扫描多级子目录，自动跳过已存在的 <code>已处理</code> 文件夹</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">02</span>
+                    <div>
+                      <strong>四帧对照微调</strong>
+                      <p>确认首尾切点与时间轴比例，按需 ±1/±5 帧精调或单条开关</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">03</span>
+                    <div>
+                      <strong>一键批量导出</strong>
+                      <p>并发进度实时可见，完成后一键播放成品或打开输出目录</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+              <div class="updater-box">
+                <span class="bento-badge badge-accent">自动覆盖更新</span>
+                <h4>直连 GitHub Releases，省去重复安装</h4>
+                <p>右上角版本标签在发现新版本时自动高亮提示：</p>
+                <ul class="updater-list">
+                  <li><strong>安装版 (NSIS)</strong>：应用内下载并静默原地覆盖旧版目录，自动重启新版。</li>
+                  <li><strong>便携版 (Portable)</strong>：校验完整后自动替换删除旧 <code>.exe</code> 并重启。</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- GitHub Releases Download Center -->
+    <section class="section download-section" id="download">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            官方下载中心
+          </span>
+          <h2>免费下载 TrimCut 去头尾工作台</h2>
+          <p>下载链接直连 GitHub Releases 官方发布产物，内置 FFmpeg，解压/安装即可使用。</p>
+        </div>
+
+        <div class="sync-bar reveal">
+          <span class="sync-status" id="release-sync-status">
+            <span class="keep-dot" aria-hidden="true"></span>
+            正在同步 GitHub Releases 最新版本…
+          </span>
+          <a class="sync-link" href="https://github.com/crazyzhang277/trimcut-studio/releases" target="_blank" rel="noopener noreferrer">
+            前往 GitHub Releases 页面 ↗
+          </a>
+        </div>
+
+        <div class="dl-cards-grid reveal">
+          <!-- Setup Card -->
+          <article class="dl-card dl-card-primary">
+            <div class="dl-card-top">
+              <span class="bento-badge badge-accent">推荐 · NSIS 安装包</span>
+              <span class="dl-tag mono-val" id="dl-setup-tag">v1.0.3</span>
+            </div>
+            <h3>Windows 安装版</h3>
+            <p class="dl-desc">常规桌面使用首选，自动创建桌面与开始菜单快捷方式，支持自定义安装路径与静默原地覆盖更新。</p>
+            <div class="dl-meta-box">
+              <div class="dl-file mono-val" id="dl-setup-name">TrimCut-Setup-1.0.3.exe</div>
+              <div class="dl-specs" id="dl-setup-meta">Windows 10/11 (x64) · 124.1 MB · 发布于 2026-12-25</div>
+            </div>
+            <a class="btn btn-primary btn-dl" id="dl-setup-btn"
+               href="https://github.com/crazyzhang277/trimcut-studio/releases/download/v1.0.3/TrimCut-Setup-1.0.3.exe">
+              立即下载安装版
+            </a>
+          </article>
+
+          <!-- Portable Card -->
+          <article class="dl-card">
+            <div class="dl-card-top">
+              <span class="bento-badge badge-slate">免安装 · 单文件版</span>
+              <span class="dl-tag mono-val" id="dl-portable-tag">v1.0.3</span>
+            </div>
+            <h3>单文件便携版</h3>
+            <p class="dl-desc">绿色免安装，放入 U 盘或任意文件夹即开即用；应用内自动更新会校验并替换旧版单文件程序。</p>
+            <div class="dl-meta-box">
+              <div class="dl-file mono-val" id="dl-portable-name">TrimCut-1.0.3-Portable.exe</div>
+              <div class="dl-specs" id="dl-portable-meta">Windows 10/11 (x64) · 112.8 MB · 发布于 2026-12-25</div>
+            </div>
+            <a class="btn btn-secondary btn-dl" id="dl-portable-btn"
+               href="https://github.com/crazyzhang277/trimcut-studio/releases/download/v1.0.3/TrimCut-1.0.3-Portable.exe">
+              立即下载便携版
+            </a>
+          </article>
+        </div>
+
+        <!-- SmartScreen Notice -->
+        <div class="notice-callout reveal" role="note">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <div>
+            <strong>Windows SmartScreen 提示说明：</strong>
+            本项目为个人开源免费软件，暂未购买商业代码签名证书。首次运行安装包或便携版时，如系统弹出蓝色保护提示，点击
+            <strong>「更多信息」→「仍要运行」</strong>即可正常启动。源代码与构建配置已在 GitHub 完整公开。
+          </div>
+        </div>
+
+        <!-- Release Notes & History -->
+        <div class="notes-panel reveal">
+          <div class="notes-tabs" role="tablist" aria-label="版本记录切换">
+            <button class="notes-tab is-active" type="button" role="tab" aria-selected="true" data-notes-tab="latest">
+              最新更新日志 (<span id="notes-latest-tag">v1.0.3</span>)
+            </button>
+            <button class="notes-tab" type="button" role="tab" aria-selected="false" data-notes-tab="history">
+              近期历史版本
+            </button>
+          </div>
+          <div class="notes-content" id="release-notes"></div>
+          <div class="notes-content" id="release-history" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/icon.png" alt="TrimCut 图标" width="24" height="24">
+        <span><strong>TrimCut 去头尾工作台</strong> · 开源 Windows 视频批量审片工具</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/crazyzhang277/trimcut-studio" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <a href="https://github.com/crazyzhang277/trimcut-studio/releases" target="_blank" rel="noopener noreferrer">Releases 下载</a>
+        <a href="https://github.com/crazyzhang277/trimcut-studio/issues" target="_blank" rel="noopener noreferrer">提交反馈 Issues</a>
+        <a href="https://github.com/crazyzhang277/trimcut-studio#readme" target="_blank" rel="noopener noreferrer">使用文档</a>
+      </div>
+      <p class="footer-copy">© 2026 TrimCut Studio · crazyzhang277</p>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="高清截图放大预览" hidden>
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-dialog">
+      <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭放大预览">✕</button>
+      <img id="lightbox-img" src="" alt="TrimCut 放大截图">
+      <p class="lightbox-caption" id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
