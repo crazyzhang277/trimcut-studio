@@ -295,6 +295,7 @@
     var tabs = document.querySelectorAll('.notes-tab');
     var latestPane = document.getElementById('release-notes');
     var histPane = document.getElementById('release-history');
+    var setupFileLabel = document.getElementById('dl-setup-name');
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
         var target = tab.getAttribute('data-notes-tab');
@@ -305,6 +306,7 @@
         });
         if (latestPane) latestPane.hidden = target !== 'latest';
         if (histPane) histPane.hidden = target !== 'history';
+        if (setupFileLabel) setupFileLabel.hidden = target !== 'latest';
       });
     });
 

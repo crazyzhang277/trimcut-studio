@@ -1774,8 +1774,8 @@ kbd {
 
 .screen-zoom-tag {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  top: 14px;
+  right: 14px;
   font-size: 12px;
   font-weight: 600;
   padding: 5px 12px;
@@ -1783,7 +1783,7 @@ kbd {
   background: rgba(20, 23, 30, 0.78);
   color: #fff;
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(-4px);
   transition: opacity 0.18s var(--ease-out), transform 0.2s var(--spring);
 }
 
@@ -2250,14 +2250,18 @@ kbd {
 }
 
 /* ==================== Responsive ==================== */
-@media (max-width: 1024px) {
+@media (max-width: 960px) {
   .hero-editorial {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding-bottom: 36px;
   }
   .win-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .win-queue,
+  .win-main {
+    min-width: 0;
   }
   .win-queue {
     border-right: none;
@@ -2271,11 +2275,14 @@ kbd {
     min-width: 210px;
   }
   .queue-foot { display: none; }
+}
+
+@media (max-width: 860px) {
   .ed-row,
   .ed-split-pair,
   .dl-card,
   .faq-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ed-pane {
     padding: 32px 0;
