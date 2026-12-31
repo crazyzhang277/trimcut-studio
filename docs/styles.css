@@ -643,13 +643,15 @@ code {
   position: absolute;
   top: 0;
   left: 0;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateZ(0);
   background: var(--accent);
-  color: #fff;
+  color: #ffffff;
   font-size: 10.5px;
   font-weight: 800;
+  line-height: 1.4;
   padding: 2px 9px;
   white-space: nowrap;
+  z-index: 8;
 }
 
 /* ==================== Carbon Manifesto Slab ==================== */
@@ -1050,7 +1052,6 @@ code {
   justify-content: space-between;
   align-items: flex-start;
   text-align: left;
-  transition: background-color 0.14s var(--ease-out), color 0.14s var(--ease-out);
 }
 
 .km-cell:hover {
@@ -1058,8 +1059,13 @@ code {
 }
 
 .km-cell.is-active {
-  background: var(--ink);
-  color: var(--paper);
+  background: #141414;
+  color: #f2f0ea;
+}
+
+:root[data-theme="dark"] .km-cell.is-active {
+  background: #f2f0ea;
+  color: #141414;
 }
 
 .km-role {
@@ -1462,6 +1468,7 @@ code {
   .b02-left, .b02-right { padding: 44px 18px; }
   .key-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .btn-vermilion, .btn-outline, .btn-outline-dark { width: 100%; }
+  .btn-lg { font-size: 12px; padding: 0 12px; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
